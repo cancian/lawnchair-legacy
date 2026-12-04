@@ -30,7 +30,6 @@ public class SuperGContainerView extends BaseGContainerView implements OnColorCh
 
     public SuperGContainerView(Context paramContext, AttributeSet paramAttributeSet, int paramInt) {
         super(paramContext, paramAttributeSet, paramInt);
-        View.inflate(paramContext, R.layout.qsb_blocker_view, this);
     }
 
     @Override

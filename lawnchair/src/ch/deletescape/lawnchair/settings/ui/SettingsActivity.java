@@ -64,7 +64,6 @@ import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import ch.deletescape.lawnchair.FakeLauncherKt;
-import ch.deletescape.lawnchair.FeedBridge;
 import ch.deletescape.lawnchair.LawnchairLauncher;
 import ch.deletescape.lawnchair.LawnchairPreferences;
 import ch.deletescape.lawnchair.LawnchairPreferencesChangeCallback;
@@ -81,10 +80,6 @@ import ch.deletescape.lawnchair.globalsearch.ui.SearchProviderPreference;
 import ch.deletescape.lawnchair.globalsearch.ui.SelectSearchProviderFragment;
 import ch.deletescape.lawnchair.iconpack.IconPackManager;
 import ch.deletescape.lawnchair.preferences.ResumablePreference;
-import ch.deletescape.lawnchair.preferences.SmartspaceEventProvidersFragment;
-import ch.deletescape.lawnchair.preferences.SmartspaceEventProvidersPreference;
-import ch.deletescape.lawnchair.settings.ui.search.SettingsSearchActivity;
-import ch.deletescape.lawnchair.smartspace.OnboardingProvider;
 import ch.deletescape.lawnchair.theme.ThemeOverride;
 import ch.deletescape.lawnchair.theme.ThemeOverride.ThemeSet;
 import ch.deletescape.lawnchair.views.SpringRecyclerView;
@@ -114,7 +109,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SettingsActivity extends SettingsBaseActivity implements
         OnPreferenceStartFragmentCallback, OnPreferenceDisplayDialogCallback,
-        OnBackStackChangedListener, OnClickListener {
+        OnBackStackChangedListener {
 
     public static final String EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key";
 
@@ -131,11 +126,8 @@ public class SettingsActivity extends SettingsBaseActivity implements
     public final static String SHOW_PREDICTIONS_PREF = "pref_show_predictions";
     public final static String SHOW_ACTIONS_PREF = "pref_show_suggested_actions";
     public final static String HIDDEN_ACTIONS_PREF = "pref_hidden_prediction_action_set";
-    public final static String ENABLE_MINUS_ONE_PREF = "pref_enable_minus_one";
-    public final static String FEED_THEME_PREF = "pref_feedTheme";
     public final static String SMARTSPACE_PREF = "pref_smartspace";
     public final static String ALLOW_OVERLAP_PREF = "pref_allowOverlap";
-    private final static String BRIDGE_TAG = "tag_bridge";
     private final static String RESET_HIDDEN_ACTIONS_PREF = "pref_reset_hidden_suggested_actions";
 
     public final static String EXTRA_TITLE = "title";
@@ -157,12 +149,9 @@ public class SettingsActivity extends SettingsBaseActivity implements
         isSubSettings = content != 0 || fragmentName != null || forceSubSettings;
         hasPreview = getIntent().getBooleanExtra(SubSettingsFragment.HAS_PREVIEW, false);
 
-        boolean showSearch = shouldShowSearch();
-
         super.onCreate(savedInstanceState);
-        getDecorLayout().setHideToolbar(showSearch);
         getDecorLayout().setUseLargeTitle(shouldUseLargeTitle());
-        setContentView(showSearch ? R.layout.activity_settings_home : R.layout.activity_settings);
+        setContentView(R.layout.activity_settings);
 
         if (savedInstanceState == null) {
             Fragment fragment = createLaunchFragment(getIntent());
@@ -176,16 +165,11 @@ public class SettingsActivity extends SettingsBaseActivity implements
 
         updateUpButton();
 
-        if (showSearch) {
-            Toolbar toolbar = findViewById(R.id.search_action_bar);
-            toolbar.setOnClickListener(this);
-        }
-
         if (hasPreview) {
             overrideOpenAnim();
         }
 
-        Utilities.getDevicePrefs(this).edit().putBoolean(OnboardingProvider.PREF_HAS_OPENED_SETTINGS, true).apply();
+        Utilities.getDevicePrefs(this).edit().putBoolean("pref_hasOpenedSettings", true).apply();
     }
 
     @Override
@@ -216,67 +200,9 @@ public class SettingsActivity extends SettingsBaseActivity implements
         return !isSubSettings;
     }
 
-    protected boolean shouldShowSearch() {
-        return BuildConfig.FEATURE_SETTINGS_SEARCH && !isSubSettings;
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
-
-        if (shouldShowSearch()) {
-            Toolbar toolbar = findViewById(R.id.search_action_bar);
-            toolbar.getMenu().clear();
-            LawnchairPreferences prefs = Utilities.getLawnchairPrefs(this);
-            if (prefs.getEnableFools()) {
-                toolbar.inflateMenu(R.menu.menu_toggle_fools);
-                MenuItem foolsItem = toolbar.getMenu().findItem(R.id.action_toggle_fools);
-                foolsItem.setTitle(prefs.getNoFools() ? "AFD / OFF" : "AFD / ON");
-            }
-            toolbar.inflateMenu(R.menu.menu_settings);
-            ActionMenuView menuView = null;
-            int count = toolbar.getChildCount();
-            for (int i = 0; i < count; i++) {
-                View child = toolbar.getChildAt(i);
-                if (child instanceof ActionMenuView) {
-                    menuView = (ActionMenuView) child;
-                    break;
-                }
-            }
-            if (menuView != null) {
-                menuView.getOverflowIcon()
-                        .setTint(ColorEngine.getInstance(this).getAccent());
-            }
-            if (!BuildConfig.APPLICATION_ID.equals(resolveDefaultHome())) {
-                toolbar.inflateMenu(R.menu.menu_change_default_home);
-            }
-            toolbar.setOnMenuItemClickListener(menuItem -> {
-                switch (menuItem.getItemId()) {
-                    case R.id.action_toggle_fools:
-                        prefs.beginBlockingEdit();
-                        prefs.setNoFools(!prefs.getNoFools());
-                        prefs.endBlockingEdit();
-                    case R.id.action_change_default_home:
-                        FakeLauncherKt.changeDefaultHome(this);
-                        break;
-                    case R.id.action_restart_lawnchair:
-                        Utilities.killLauncher();
-                        break;
-                    case R.id.action_dev_options:
-                        Intent intent = new Intent(this, SettingsActivity.class);
-                        intent.putExtra(SettingsActivity.SubSettingsFragment.TITLE,
-                                getString(R.string.developer_options_title));
-                        intent.putExtra(SettingsActivity.SubSettingsFragment.CONTENT_RES_ID,
-                                R.xml.lawnchair_dev_options_preference);
-                        intent.putExtra(SettingsBaseActivity.EXTRA_FROM_SETTINGS, true);
-                        startActivity(intent);
-                        break;
-                    default:
-                        return false;
-                }
-                return true;
-            });
-        }
     }
 
     private String resolveDefaultHome() {
@@ -295,21 +221,7 @@ public class SettingsActivity extends SettingsBaseActivity implements
     public void onColorChange(@NotNull ColorEngine.ResolveInfo resolveInfo) {
         super.onColorChange(resolveInfo);
 
-        if (resolveInfo.getKey().equals(ColorEngine.Resolvers.ACCENT) && shouldShowSearch()) {
-            Drawable search = getResources().getDrawable(R.drawable.ic_settings_search, null);
-            search.setTint(resolveInfo.getColor());
-
-            Toolbar toolbar = findViewById(R.id.search_action_bar);
-            toolbar.setNavigationIcon(search);
-        }
-    }
-
-    @Override
-    public void onClick(View v) {
-        if (v.getId() == R.id.search_action_bar) {
-            startActivity(new Intent(this, SettingsSearchActivity.class));
-        }
-    }
+}
 
     @NotNull
     @Override
@@ -345,11 +257,6 @@ public class SettingsActivity extends SettingsBaseActivity implements
     @Override
     public boolean onPreferenceDisplayDialog(@NonNull PreferenceFragmentCompat caller,
             Preference pref) {
-        if (ENABLE_MINUS_ONE_PREF.equals(pref.getKey())) {
-            InstallFragment fragment = new InstallFragment();
-            fragment.show(getSupportFragmentManager(), BRIDGE_TAG);
-            return true;
-        }
         return false;
     }
 
@@ -612,8 +519,7 @@ public class SettingsActivity extends SettingsBaseActivity implements
 
         @Override
         protected int getRecyclerViewLayoutRes() {
-            return BuildConfig.FEATURE_SETTINGS_SEARCH ? R.layout.preference_home_recyclerview
-                    : R.layout.preference_dialog_recyclerview;
+            return R.layout.preference_dialog_recyclerview;
         }
     }
 
@@ -670,8 +576,6 @@ public class SettingsActivity extends SettingsBaseActivity implements
             } else if (getContent() == R.xml.lawnchair_dev_options_preference) {
                 findPreference("kill").setOnPreferenceClickListener(this);
                 findPreference("addSettingsShortcut").setOnPreferenceClickListener(this);
-                findPreference("currentWeatherProvider").setSummary(
-                        Utilities.getLawnchairPrefs(mContext).getWeatherProvider());
                 findPreference("appInfo").setOnPreferenceClickListener(this);
             }
         }
@@ -691,14 +595,6 @@ public class SettingsActivity extends SettingsBaseActivity implements
             super.onResume();
             setActivityTitle();
 
-            if (getContent() == R.xml.lawnchair_integration_preferences) {
-                SwitchPreference minusOne = (SwitchPreference) findPreference(
-                        ENABLE_MINUS_ONE_PREF);
-                if (minusOne != null && !FeedBridge.Companion.getInstance(getActivity())
-                        .isInstalled()) {
-                    minusOne.setChecked(false);
-                }
-            }
         }
 
         protected void setActivityTitle() {
@@ -742,10 +638,6 @@ public class SettingsActivity extends SettingsBaseActivity implements
             } else if (preference instanceof AbstractMultiSelectListPreference) {
                 f = ThemedMultiSelectListPreferenceDialogFragmentCompat.Companion
                         .newInstance(preference.getKey());
-            } else if (preference instanceof SmartspaceEventProvidersPreference) {
-                f = SmartspaceEventProvidersFragment.Companion.newInstance(preference.getKey());
-            } else if (preference instanceof WeatherIconPackPreference) {
-                f = WeatherIconPackDialogFragment.Companion.newInstance();
             } else {
                 super.onDisplayPreferenceDialog(preference);
                 return;
@@ -792,16 +684,6 @@ public class SettingsActivity extends SettingsBaseActivity implements
                     SuggestionConfirmationFragment confirmationFragment = new SuggestionConfirmationFragment();
                     confirmationFragment.setTargetFragment(this, 0);
                     confirmationFragment.show(getFragmentManager(), preference.getKey());
-                    break;
-                case ENABLE_MINUS_ONE_PREF:
-                    if (FeedBridge.Companion.getInstance(getActivity()).isInstalled()) {
-                        return true;
-                    }
-                    FragmentManager fm = getFragmentManager();
-                    if (fm.findFragmentByTag(BRIDGE_TAG) == null) {
-                        InstallFragment fragment = new InstallFragment();
-                        fragment.show(fm, BRIDGE_TAG);
-                    }
                     break;
             }
             return false;
@@ -1042,31 +924,6 @@ public class SettingsActivity extends SettingsBaseActivity implements
             if (prefsCallback != null) {
                 prefsCallback.reloadAll();
             }
-        }
-    }
-
-    public static class InstallFragment extends DialogFragment {
-
-        @Override
-        public Dialog onCreateDialog(final Bundle bundle) {
-            return new AlertDialog.Builder(getActivity())
-                    .setTitle(R.string.bridge_missing_title)
-                    .setMessage(R.string.bridge_missing_message)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setNeutralButton(R.string.get_lawnfeed, new DialogInterface.OnClickListener() {
-
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            Utilities.openURLinBrowser(getContext(), BuildConfig.BRIDGE_DOWNLOAD_URL);
-                        }
-                    })
-                    .create();
-        }
-
-        @Override
-        public void onStart() {
-            super.onStart();
-            LawnchairUtilsKt.applyAccent(((AlertDialog) getDialog()));
         }
     }
 

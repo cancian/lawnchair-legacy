@@ -76,15 +76,7 @@ public abstract class BaseGContainerView extends FrameLayout implements View.OnC
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         applyOpaPreference();
-        applyMinusOnePreference();
         applyVisibility();
-    }
-
-    private void applyMinusOnePreference() { //bh
-        if (mConnectorView != null) {
-            removeView(mConnectorView);
-            mConnectorView = null;
-        }
     }
 
     public void onClick(View paramView) {

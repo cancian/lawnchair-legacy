@@ -41,15 +41,6 @@ class LawnchairOverviewCallbacks(private val context: Context) : OverviewCallbac
 
     override fun closeAllWindows() {
         super.closeAllWindows()
-        getActivity()?.let { launcher ->
-            launcher.googleNow?.let { client ->
-                if (launcher.isStarted && !launcher.isForceInvisible) {
-                    client.hideOverlay(150)
-                } else {
-                    client.hideOverlay(false)
-                }
-            }
-        }
     }
 
     private fun getActivity(): LawnchairLauncher? {

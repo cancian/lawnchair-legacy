@@ -82,7 +82,7 @@ class ClockVisibilityManager(private val context: Context) {
         hideStatusBarClock = clockVisibleOnHome
                              && launcherIsFocused
                              && (launcherState == NORMAL || launcherState == SPRING_LOADED)
-                             && enabledPref && context.lawnchairPrefs.smartspaceTime
+                             && enabledPref
     }
 
     private fun updateClockVisibility() {

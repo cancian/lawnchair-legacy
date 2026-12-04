@@ -1013,10 +1013,10 @@ public final class Utilities {
         }
     }
 
-    public static float getScrimProgress(Launcher launcher, LauncherState toState, float targetProgress) {
+	public static float getScrimProgress(Launcher launcher, LauncherState toState, float targetProgress) {
         if (Utilities.getLawnchairPrefs(launcher).getDockGradientStyle()) return targetProgress;
         if (toState == LauncherState.OVERVIEW) {
-            return OverviewState.getNormalVerticalProgress(launcher);
+            return 0f;
         }
         return targetProgress;
     }

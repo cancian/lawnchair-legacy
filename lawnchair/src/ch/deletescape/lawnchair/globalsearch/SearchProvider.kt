@@ -3,7 +3,7 @@ package ch.deletescape.lawnchair.globalsearch
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
-import ch.deletescape.lawnchair.settings.ui.SettingsSearchActivity
+import ch.deletescape.lawnchair.settings.ui.SettingsActivity
 import com.android.launcher3.R
 import com.android.launcher3.graphics.ShadowDrawable
 
@@ -12,7 +12,7 @@ abstract class SearchProvider(protected val context: Context) {
     abstract val supportsVoiceSearch: Boolean
     abstract val supportsAssistant: Boolean
     abstract val supportsFeed: Boolean
-    open val settingsIntent get() = Intent().setClass(context, SettingsSearchActivity::class.java)
+    open val settingsIntent get() = Intent().setClass(context, SettingsActivity::class.java)
     /**
      * Whether the settings intent needs to be sent as broadcast
      */

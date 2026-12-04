@@ -220,12 +220,9 @@ public class AllAppsQsbLayout extends AbstractQsbLayout implements SearchUiManag
         if (shouldUseFallbackSearch(provider)) {
             searchFallback(str);
         } else if (controller.isGoogle()) {
-            final ConfigBuilder f = new ConfigBuilder(this, true);
-            if (!mActivity.getGoogleNow().startSearch(f.build(), f.getExtras())) {
-                searchFallback(str);
-                if (mFallback != null) {
-                    mFallback.setHint(null);
-                }
+            searchFallback(str);
+            if (mFallback != null) {
+                mFallback.setHint(null);
             }
         } else {
             provider.startSearch(intent -> {

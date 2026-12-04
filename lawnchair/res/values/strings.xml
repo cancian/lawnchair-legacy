@@ -32,7 +32,7 @@
     <!-- Section 2 -->
 
     <string name="theme_title">Theme</string>
-    <string name="pixel_ui_pref_summary">Icons, Colors, Blur</string>
+    <string name="pixel_ui_pref_summary">Icons, Colors</string>
 
     <string name="pref_icon_packs">Icon Packs</string>
     <string name="icon_pack_default">System Icons</string>
@@ -95,6 +95,8 @@
 
     <string name="pref_category_icons">Shortcuts</string>
     <string name="hide_icon_labels_pref_title">Hide Labels</string>
+    <string name="pref_show_launcher_icon_title">Show in app drawer</string>
+    <string name="pref_show_launcher_icon_summary">Show the launcher settings icon in the app drawer</string>
     <string name="pref_mutliline_labels">Multiline Labels</string>
     <string name="icon_text_scale_pref_title">Text Size</string>
     <string name="text_color">Text Color</string>
@@ -340,7 +342,7 @@
     <!-- Section 8 -->
 
     <string name="pref_integrations">Plugins</string>
-    <string name="pref_integrations_summary">Sesame Shortcuts, Google Feed</string>
+    <string name="pref_integrations_summary">Search Engine</string>
 
     <string name="sesame">Sesame</string>
 
@@ -473,7 +475,7 @@
     <string name="title_disable_suggestions_prompt">Disable App Suggestions</string>
     <string name="msg_disable_suggestions_prompt">"Usage data will be deleted."</string>
 
-    <string name="app_name_lawnchair">Lawnchair</string>
+    <string name="app_name_lawnchair">AngryChair</string>
     <string name="pixel_style_pref_title">Google Pixel</string>
 
     <string name="label_turn_off_suggestions">Disable</string>

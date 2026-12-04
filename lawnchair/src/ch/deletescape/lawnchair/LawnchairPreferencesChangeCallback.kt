@@ -64,15 +64,4 @@ class LawnchairPreferencesChangeCallback(val launcher: LawnchairLauncher) {
         }
     }
 
-    fun updateSmartspaceProvider() {
-        launcher.lawnchairApp.smartspace.onProviderChanged()
-    }
-
-    fun updateSmartspace() {
-        launcher.refreshGrid()
-    }
-
-    fun updateWeatherData() {
-        launcher.lawnchairApp.smartspace.forceUpdateWeather()
-    }
 }

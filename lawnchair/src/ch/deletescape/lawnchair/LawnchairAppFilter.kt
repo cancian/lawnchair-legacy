@@ -24,13 +24,21 @@ import com.google.android.apps.nexuslauncher.NexusAppFilter
 
 open class LawnchairAppFilter(context: Context) : NexusAppFilter(context) {
 
+    private val context: Context = context
     private val hideList = HashSet<ComponentName>()
 
+    // The "Lawnchair Settings" icon in the app drawer is an activity-alias
+    private val settingsAlias = ComponentName(context,
+            "ch.deletescape.lawnchair.settings.ui.SettingsLauncherActivity")
+
     init {
-        hideList.add(ComponentName(context, LawnchairLauncher::class.java.name))
+        hideList.add(ComponentName(this.context, LawnchairLauncher::class.java.name))
     }
 
     override fun shouldShowApp(componentName: ComponentName?, user: UserHandle?): Boolean {
+        if (componentName == settingsAlias && !this.context.lawnchairPrefs.showLauncherIcon) {
+            return false
+        }
         return !hideList.contains(componentName) && super.shouldShowApp(componentName, user)
     }
 }

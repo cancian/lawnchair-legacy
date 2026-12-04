@@ -18,29 +18,28 @@
 package ch.deletescape.lawnchair.util
 
 import android.support.v7.widget.RecyclerView
-import me.mvdw.recyclerviewmergeadapter.adapter.RecyclerViewMergeAdapter
+import android.view.View
+import android.view.ViewGroup
 
-open class AnimateRecyclerViewMergeAdapter : RecyclerViewMergeAdapter() {
+open class AnimateRecyclerViewMergeAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    override fun addAdapter(index: Int, adapter: RecyclerView.Adapter<*>) {
-        super.addAdapter(index, adapter)
+    private class EmptyViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView)
 
-        val subAdapterOffset = getSubAdapterFirstGlobalPosition(adapter)
-        if (adapter.itemCount > 0) {
-            notifyItemRangeInserted(subAdapterOffset + 0, adapter.itemCount)
-        }
+    open fun addAdapter(index: Int, adapter: RecyclerView.Adapter<*>) {
+        // No-op: RecyclerViewMergeAdapter removed for lean build
     }
 
-    override fun removeAdapter(index: Int) {
-        val adapter = getSubAdapter(index)
-
-        val subAdapterOffset = getSubAdapterFirstGlobalPosition(adapter)
-        val itemCount = adapter.itemCount
-
-        super.removeAdapter(index)
-
-        if (itemCount > 0) {
-            notifyItemRangeRemoved(subAdapterOffset, itemCount)
-        }
+    open fun removeAdapter(index: Int) {
+        // No-op: RecyclerViewMergeAdapter removed for lean build
     }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        return EmptyViewHolder(View(parent.context))
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        // No-op
+    }
+
+    override fun getItemCount(): Int = 0
 }

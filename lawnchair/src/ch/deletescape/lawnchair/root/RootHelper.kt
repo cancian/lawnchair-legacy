@@ -17,8 +17,6 @@
 
 package ch.deletescape.lawnchair.root
 
-import com.android.launcher3.BuildConfig
-import eu.chainfire.librootjava.RootIPC
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -42,12 +40,7 @@ class RootHelper : IRootHelper.Stub() {
 
         @JvmStatic
         fun main(vararg args: String) {
-            try {
-                RootIPC(BuildConfig.APPLICATION_ID, RootHelper(), 0, 30 * 1000, true)
-            } catch (e: RootIPC.TimeoutException) {
-                // a connection wasn't established
-            }
-
+            // No-op: RootIPC removed for lean build
         }
     }
 }

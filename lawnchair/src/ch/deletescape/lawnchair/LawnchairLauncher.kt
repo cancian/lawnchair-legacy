@@ -101,7 +101,7 @@ open class LawnchairLauncher : NexusLauncherActivity(),
 
         ColorEngine.getInstance(this).addColorChangeListeners(this, *colorsToWatch)
 
-        performSignatureVerification()
+        //performSignatureVerification()
     }
 
     override fun startActivitySafely(v: View?, intent: Intent, item: ItemInfo?): Boolean {
@@ -307,8 +307,6 @@ open class LawnchairLauncher : NexusLauncherActivity(),
                             applyAccent()
                         }
                 }
-        } else if(requestCode == REQUEST_PERMISSION_LOCATION_ACCESS) {
-            lawnchairApp.smartspace.updateWeatherData()
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
@@ -318,10 +316,10 @@ open class LawnchairLauncher : NexusLauncherActivity(),
         BlurWallpaperProvider.getInstance(this).updateAsync()
     }
 
-    fun getShelfHeight(): Int {
+	fun getShelfHeight(): Int {
         return if (lawnchairPrefs.showPredictions) {
             val qsbHeight = resources.getDimensionPixelSize(R.dimen.qsb_widget_height)
-            (OverviewState.getDefaultSwipeHeight(deviceProfile) + qsbHeight).toInt()
+            (deviceProfile.hotseatBarSizePx.toFloat() + qsbHeight).toInt()
         } else {
             deviceProfile.hotseatBarSizePx
         }

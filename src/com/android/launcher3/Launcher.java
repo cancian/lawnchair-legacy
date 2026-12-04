@@ -912,10 +912,7 @@ public class Launcher extends BaseDraggingActivity implements LauncherExterns,
         }
 
         private void hideOverlay(boolean animate) {
-            Launcher launcher = Launcher.this;
-            if (launcher instanceof NexusLauncherActivity) {
-                ((NexusLauncherActivity) launcher).getGoogleNow().hideOverlay(animate);
-            }
+            // Google Feed removed.
         }
 
         @Override

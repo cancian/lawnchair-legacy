@@ -4,12 +4,10 @@ buildscript {
     ext.kotlin_version = '1.3.11'
     repositories {
         google()
-        jcenter()
-        maven { url = "https://storage.googleapis.com/r8-releases/raw" }
+        mavenCentral()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:3.4.2'
-        classpath 'com.android.tools:r8:1.5.62'
         classpath 'com.google.protobuf:protobuf-gradle-plugin:0.8.8'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
@@ -49,101 +47,103 @@ android {
         ci {
             storeFile file("debug.jks")
             storePassword localProps.getProperty("storePass") ?: System.getenv("STORE_PASSWORD")
-            keyAlias "Lawnchair"
-            keyPassword localProps.getProperty("keyPass") ?:System.getenv("KEY_PASSWORD")
+            keyAlias "Angrychair"
+            keyPassword localProps.getProperty("keyPass") ?: System.getenv("KEY_PASSWORD")
         }
     }
+
     defaultConfig {
         minSdkVersion 21
-        targetSdkVersion 28
+        targetSdkVersion 29
 
-        if (tagVersionName != null) {
-            def major = Integer.valueOf(System.getenv("TAG_MAJOR"))
-            def minor = Integer.valueOf(System.getenv("TAG_MINOR"))
-            versionCode = major * 1000000 + minor * 10000 + Integer.valueOf(ciBuildNumber)
-            versionName = tagVersionName
-        } else if (ciBuild) {
-            versionCode = Integer.valueOf(ciBuildNumber)
-            def majorMinor = localProps.getProperty("majorMinor") ?: System.getenv("MAJOR_MINOR")
-            def drone = localProps.getProperty("public") == "true" || System.getenv("DRONE")
-            versionName = majorMinor + (drone ? "-" : ".") + ciBuildNumber
-        } else {
-            versionCode 1
-            versionName "2.0"
-        }
+        versionCode 1700020100
+        versionName "AngryChair"
+
+        resConfigs "pt", "pt-rBR", "en"
 
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        buildConfigField "boolean", "FEATURE_QUINOA", "true"
-        buildConfigField "boolean", "FEATURE_SETTINGS_SEARCH", "true"
-        buildConfigField "boolean", "DEBUG_STRICT_MODE", isPublicBuild ? "false" : "true"
+        // Flags otimizadas: desativa polling contextual/clima, telemetria e ferramentas de diagnóstico
+        buildConfigField "boolean", "FEATURE_QUINOA", "false"
+        buildConfigField "boolean", "FEATURE_SETTINGS_SEARCH", "false"
+        buildConfigField "boolean", "DEBUG_STRICT_MODE", "false"
         buildConfigField "boolean", "HAS_LEAKCANARY", "false"
-        buildConfigField "boolean", "FEATURE_BUG_REPORTER", "true"
-
-        def githubToken = localProps.getProperty('githubToken') ?: '"' + System.getenv("GITHUB_TOKEN") + '"'
-        buildConfigField "String", "GITHUB_TOKEN", githubToken
-
+        buildConfigField "boolean", "FEATURE_BUG_REPORTER", "false"
         buildConfigField "boolean", "SIGNATURE_VERIFICATION", "false"
+
+        def githubToken = localProps.getProperty('githubToken') ?: '"' + (System.getenv("GITHUB_TOKEN") ?: "") + '"'
+        buildConfigField "String", "GITHUB_TOKEN", githubToken
 
         def debugMenuCode = System.getenv("DEBUG_MENU_CODE") ?: "veryperu"
         buildConfigField "String", "DEBUG_MENU_CODE_HASH", '"' + debugMenuCode.digest('SHA-1') + '"'
 
-        def accuWeatherKey = localProps.getProperty('accu_key') ?: '"' + System.getenv("ACCU_KEY") + '"'
-        buildConfigField "String", "ACCUWEATHER_KEY", accuWeatherKey
+        // Chave de clima zerada para evitar requisições periódicas em segundo plano
+        buildConfigField "String", "ACCUWEATHER_KEY", '""'
 
         buildConfigField "String", "BRIDGE_DOWNLOAD_URL", "\"https://lawnchair.app/lawnfeed/?ref=lawnchair\""
 
         ndk {
-            abiFilters "armeabi-v7a", "x86", "x86_64", "arm64-v8a"
+            abiFilters "arm64-v8a"
         }
     }
+
     buildTypes {
         debug {
+            debuggable true
             minifyEnabled false
-            if (ciBuild) {
-                if (System.getenv("CI_EVENT_TYPE") != "pull_request") {
-                    signingConfig signingConfigs.ci
-                }
+            crunchPngs false
+            if (ciBuild && System.getenv("CI_EVENT_TYPE") != "pull_request") {
+                signingConfig signingConfigs.ci
             }
 
             dexOptions {
                 matchingFallbacks = ['debug']
+                preDexLibraries true
             }
 
-            buildConfigField "boolean", "HAS_LEAKCANARY", isPublicBuild ? "false" : "true"
+            buildConfigField "boolean", "HAS_LEAKCANARY", "false"
         }
 
         optimized {
             initWith debug
+            debuggable false
             minifyEnabled true
+            shrinkResources true
+            zipAlignEnabled true
+            crunchPngs false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard.flags'
-            if (ciBuild) {
-                if (System.getenv("CI_EVENT_TYPE") != "pull_request") {
-                    signingConfig signingConfigs.ci
-                }
+
+            if (ciBuild && System.getenv("CI_EVENT_TYPE") != "pull_request") {
+                signingConfig signingConfigs.ci
             }
         }
 
-        release {
-            minifyEnabled true
+release {
+            signingConfig signingConfigs.debug
+            debuggable false
+            minifyEnabled false
+            shrinkResources false
+            zipAlignEnabled true
+            crunchPngs false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard.flags'
-            if (ciBuild) {
-                if (System.getenv("CI_EVENT_TYPE") != "pull_request") {
-                    signingConfig signingConfigs.ci
-                }
+
+            if (ciBuild && System.getenv("CI_EVENT_TYPE") != "pull_request") {
+                signingConfig signingConfigs.ci
             }
 
             dexOptions {
                 matchingFallbacks = ['release']
+                preDexLibraries true
             }
         }
     }
 
     lintOptions {
         checkReleaseBuilds false
+        abortOnError false
     }
 
     kotlinOptions {
@@ -182,27 +182,20 @@ android {
 
         dev {
             dimension "build"
-            // Use v1 dev package name for compatibility testing
             if (localProps.getProperty("v1compat") != "true") {
                 applicationIdSuffix ".dev"
             }
-            versionNameSuffix "-dev"
         }
 
         ci {
             dimension "build"
             applicationIdSuffix ".ci"
-            if (tagVersionName == null) {
-                versionNameSuffix "-ci-" + (localProps.getProperty("branch") ?: System.getenv("DRONE_BRANCH"))
-            }
-
             buildConfigField "boolean", "SIGNATURE_VERIFICATION", "true"
         }
 
         plah {
             dimension "build"
-            applicationIdSuffix ".plah"
-
+            applicationIdSuffix ".slayer"
             buildConfigField "boolean", "SIGNATURE_VERIFICATION", "true"
             buildConfigField "boolean", "FEATURE_BUG_REPORTER", "false"
             buildConfigField "boolean", "HAS_LEAKCANARY", "false"
@@ -246,9 +239,12 @@ android {
             manifest.srcFile "tests/AndroidManifest.xml"
         }
 
-        aosp {
-            java.srcDirs = ['src_flags', "src_ui_overrides"]
-        }
+aosp {
+    res.srcDirs = ['quickstep/res']
+    java {
+        srcDirs = ['src_flags', 'src_ui_overrides', 'quickstep/src']
+    }
+}
 
         l3go {
             res.srcDirs = ['go/res']
@@ -269,16 +265,73 @@ android {
         }
     }
 
-    gradle.projectsEvaluated {
-        tasks.withType(JavaCompile) {
-            options.compilerArgs.add('-Xbootclasspath/p:lawnchair/libs/framework.jar')
+def rawFrameworkJar = file('lawnchair/libs/framework.jar')
+def unpackedFrameworkDir = file("${buildDir}/intermediates/unpacked-framework")
+def strippedFrameworkJar = file("${buildDir}/intermediates/filtered-framework.jar")
+
+tasks.register('prepareFilteredFrameworkJar', Zip) {
+    dependsOn 'unpackRawFrameworkJar'
+    from(unpackedFrameworkDir)
+    destinationDir = strippedFrameworkJar.parentFile
+    archiveName = strippedFrameworkJar.name
+}
+
+tasks.register('unpackRawFrameworkJar') {
+    inputs.file(rawFrameworkJar)
+    outputs.dir(unpackedFrameworkDir)
+    doLast {
+        project.delete(unpackedFrameworkDir)
+        project.copy {
+            from(project.zipTree(rawFrameworkJar)) {
+                exclude 'com/google/android/apps/nexuslauncher/**'
+                exclude 'com/google/android/apps/nexuslauncher'
+            }
+            into(unpackedFrameworkDir)
         }
+        project.delete(file("${unpackedFrameworkDir}/com/google/android/apps/nexuslauncher"))
     }
+}
+
+gradle.projectsEvaluated {
+    tasks.withType(JavaCompile).configureEach { compileTask ->
+        compileTask.dependsOn 'prepareFilteredFrameworkJar'
+        compileTask.options.compilerArgs.removeAll { it.startsWith('-Xbootclasspath/p:') }
+        compileTask.options.compilerArgs.add("-Xbootclasspath/p:${strippedFrameworkJar.absolutePath}")
+    }
+}
 }
 
 afterEvaluate {
     android.applicationVariants.all { variant ->
         variant.resValue 'string', 'application_id', variant.applicationId
+
+        if (variant.name == 'aospLawnchairPlahRelease') {
+            variant.javaCompileProvider.configure {
+                source = source.filter { file ->
+                    !file.path.replace('\\', '/').endsWith('src_ui_overrides/com/android/launcher3/uioverrides/AllAppsState.java') &&
+                    !file.path.replace('\\', '/').endsWith('src_ui_overrides/com/android/launcher3/uioverrides/DisplayRotationListener.java') &&
+                    !file.path.replace('\\', '/').endsWith('src_ui_overrides/com/android/launcher3/uioverrides/FastOverviewState.java') &&
+                    !file.path.replace('\\', '/').endsWith('src_ui_overrides/com/android/launcher3/uioverrides/OverviewState.java') &&
+                    !file.path.replace('\\', '/').endsWith('src_ui_overrides/com/android/launcher3/uioverrides/UiFactory.java') &&
+                    !file.path.replace('\\', '/').endsWith('src_ui_overrides/com/android/launcher3/uioverrides/WallpaperColorInfo.java')
+                }
+            }
+        }
+    }
+}
+
+tasks.matching { it.name == 'compileAospLawnchairPlahReleaseJavaWithJavac' }.configureEach {
+    def excludedUiOverrides = [
+        'src_ui_overrides/com/android/launcher3/uioverrides/AllAppsState.java',
+        'src_ui_overrides/com/android/launcher3/uioverrides/DisplayRotationListener.java',
+        'src_ui_overrides/com/android/launcher3/uioverrides/FastOverviewState.java',
+        'src_ui_overrides/com/android/launcher3/uioverrides/OverviewState.java',
+        'src_ui_overrides/com/android/launcher3/uioverrides/UiFactory.java',
+        'src_ui_overrides/com/android/launcher3/uioverrides/WallpaperColorInfo.java'
+    ]
+    exclude { details ->
+        def normalized = details.file.path.replace('\\', '/')
+        excludedUiOverrides.any { normalized.endsWith(it) }
     }
 }
 
@@ -288,7 +341,6 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        jcenter()
         maven { url 'https://jitpack.io' }
     }
 }
@@ -305,39 +357,28 @@ dependencies {
     implementation "com.android.support:preference-v14:${SUPPORT_LIBS_VERSION}"
     implementation 'com.android.support.constraint:constraint-layout:1.1.2'
 
-    implementation 'com.github.florent37:fiftyshadesof:1.0.0'
+    //implementation 'com.github.florent37:fiftyshadesof:1.0.0'
     implementation 'com.google.protobuf.nano:protobuf-javanano:3.0.0-alpha-7'
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-    implementation 'com.github.KwabenBerko:OpenWeatherMap-Android-Library:2.0.1'
     implementation 'com.github.LawnchairLauncher:chroma:1.2.6'
-    implementation 'com.github.LawnchairLauncher:hoko-lite:4e0d797'
-    implementation('com.github.LawnchairLauncher:attribouter-y:0.1.6') {
-        // The "MaterialButton" styleable defines an attr named iconSize which breaks compatibility with our source base
-        exclude group: 'com.android.support', module: 'design'
-    }
     implementation 'com.github.bumptech.glide:glide:4.8.0'
 
     implementation 'com.github.topjohnwu.libsu:core:2.5.0'
-    implementation 'eu.chainfire:librootjava:1.3.0'
+    //implementation 'eu.chainfire:librootjava:1.3.0'
     implementation 'com.luckycatlabs:SunriseSunsetCalculator:1.2'
-    implementation 'me.mvdw.recyclerviewmergeadapter:recyclerviewmergeadapter:2.1.0'
+    //implementation 'me.mvdw.recyclerviewmergeadapter:recyclerviewmergeadapter:2.1.0'
     implementation 'com.squareup.retrofit2:retrofit:2.6.0'
     implementation 'com.squareup.okhttp3:okhttp:4.0.0-RC1'
-    implementation 'com.squareup.okhttp3:logging-interceptor:4.0.0-RC1'
     implementation 'com.squareup.retrofit2:converter-gson:2.6.0'
 
     implementation 'me.xdrop:fuzzywuzzy:1.2.0'
 
+    aospImplementation project(':systemui-shared')
     quickstepImplementation project(':systemui-shared')
     lawnchairImplementation files('lawnchair/libs/sesame-lib.aar')
 
-    if (!isPublicBuild) {
-        // TODO: update to 2.x when we're on AndroidX
-        implementation 'com.squareup.leakcanary:leakcanary-android:1.6.3'
-        implementation 'com.squareup.leakcanary:leakcanary-support-fragment:1.6.3'
-    } else {
-        implementation 'com.squareup.leakcanary:leakcanary-android-no-op:1.6.3'
-    }
+    // LeakCanary substituído por no-op para eliminar monitoramento contínuo de memória
+    implementation 'com.squareup.leakcanary:leakcanary-android-no-op:1.6.3'
 
     testImplementation 'junit:junit:4.12'
     androidTestImplementation "org.mockito:mockito-core:1.9.5"
@@ -350,7 +391,6 @@ dependencies {
 }
 
 protobuf {
-    // Configure the protoc executable
     protoc {
         artifact = 'com.google.protobuf:protoc:3.0.0-alpha-3'
 

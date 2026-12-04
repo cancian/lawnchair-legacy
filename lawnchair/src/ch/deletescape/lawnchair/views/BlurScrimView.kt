@@ -41,7 +41,7 @@ import com.android.launcher3.anim.Interpolators.ACCEL
 import com.android.launcher3.anim.Interpolators.ACCEL_2
 import com.android.launcher3.graphics.NinePatchDrawHelper
 import com.android.launcher3.graphics.ShadowGenerator
-import com.android.launcher3.uioverrides.OverviewState
+//import com.android.launcher3.uioverrides.OverviewState
 import com.android.launcher3.util.Themes
 import com.android.quickstep.views.ShelfScrimView
 import com.google.android.apps.nexuslauncher.qsb.AbstractQsbLayout
@@ -410,9 +410,9 @@ class BlurScrimView(context: Context, attrs: AttributeSet) : ShelfScrimView(cont
         }
     }
 
-    override fun getMidProgress(): Float {
+	override fun getMidProgress(): Float {
         if (!prefs.dockGradientStyle) {
-            return Math.max(HomeState.getNormalProgress(mLauncher), OverviewState.getNormalVerticalProgress(mLauncher))
+            return Math.max(HomeState.getNormalProgress(mLauncher), 0f)
         }
         return super.getMidProgress()
     }

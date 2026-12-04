@@ -19,6 +19,7 @@ package ch.deletescape.lawnchair
 
 import android.app.Activity
 import android.app.Application
+import android.appwidget.AppWidgetHost
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -32,7 +33,6 @@ import ch.deletescape.lawnchair.bugreport.BugReportClient
 import ch.deletescape.lawnchair.bugreport.BugReportService
 import ch.deletescape.lawnchair.iconpack.IconPackManager
 import ch.deletescape.lawnchair.sesame.Sesame
-import ch.deletescape.lawnchair.smartspace.LawnchairSmartspaceController
 import ch.deletescape.lawnchair.theme.ThemeManager
 import ch.deletescape.lawnchair.util.extensions.d
 import com.android.launcher3.BuildConfig
@@ -47,7 +47,6 @@ import ninja.sesame.lib.bridge.v1_1.LookFeelKeys
 class LawnchairApp : Application() {
 
     val activityHandler = ActivityHandler()
-    val smartspace by lazy { LawnchairSmartspaceController(this) }
     val bugReporter = LawnchairBugReporter(this, Thread.getDefaultUncaughtExceptionHandler())
     val recentsEnabled by lazy { checkRecentsComponent() }
     var accessibilityService: LawnchairAccessibilityService? = null
@@ -66,6 +65,17 @@ class LawnchairApp : Application() {
             }
             LeakCanary.install(this)
         }
+        // The At a Glance widget support was removed. Delete the legacy widget host so a widget
+        // bound by an older version (Google's smartspace widget) stops updating in the background.
+        val prefs = lawnchairPrefs.sharedPrefs
+        if (prefs.getInt("smartspace_widget_id", -1) != -1) {
+            try {
+                AppWidgetHost(this, 1027).deleteHost()
+            } catch (t: Throwable) {
+                // Nothing to clean up
+            }
+            prefs.edit().remove("smartspace_widget_id").apply()
+        }
     }
 
     fun onLauncherAppStateCreated() {
@@ -80,29 +90,6 @@ class LawnchairApp : Application() {
             BugReportService.registerNotificationChannel(this)
         }
 
-        if (BuildConfig.FEATURE_QUINOA) {
-            SesameFrontend.init(this, object: SesameInitOnComplete {
-                override fun onConnect() {
-                    val thiz = this@LawnchairApp
-                    SesameFrontend.setIntegrationDialog(thiz, R.layout.dialog_sesame_integration, android.R.id.button2, android.R.id.button1)
-                    val ipm = IconPackManager.getInstance(thiz)
-                    ipm.addListener {
-                        if (thiz.lawnchairPrefs.syncLookNFeelWithSesame) {
-                            runOnUiWorkerThread {
-                                val pkg = ipm.packList.currentPack().packPackageName
-                                Sesame.LookAndFeel[LookFeelKeys.ICON_PACK_PKG] = if (pkg == "") null else pkg
-                            }
-                        }
-                    }
-                    Sesame.setupSync(thiz)
-                }
-
-                override fun onDisconnect() {
-                    // do nothing
-                }
-
-            })
-        }
     }
 
     fun restart(recreateLauncher: Boolean = true) {

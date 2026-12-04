@@ -1,0 +1,1 @@
+gradlew.bat assembleAospLawnchairPlahRelease --refresh-dependencies

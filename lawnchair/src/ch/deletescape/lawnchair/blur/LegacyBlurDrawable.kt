@@ -21,9 +21,6 @@ import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.util.Log
 import android.view.View
-import ch.deletescape.lawnchair.blur.BlurWallpaperProvider.Companion.DOWNSAMPLE_FACTOR
-import com.hoko.blur.HokoBlur
-import com.hoko.blur.task.AsyncBlurTask
 
 class LegacyBlurDrawable internal constructor(
         private val mProvider: BlurWallpaperProvider,
@@ -60,8 +57,6 @@ class LegacyBlurDrawable internal constructor(
     private val mDownsampleFactor: Int = BlurWallpaperProvider.DOWNSAMPLE_FACTOR
     private var mOverlayColor: Int = 0
 
-//    private val mClipCanvas = Canvas()
-
     private var mBlurredView: View? = null
     private var mBlurredViewWidth: Int = 0
     private var mBlurredViewHeight: Int = 0
@@ -70,7 +65,6 @@ class LegacyBlurDrawable internal constructor(
     private var mBitmapToBlur: Bitmap? = null
     private var mBlurredBitmap: Bitmap? = null
     private var mBlurringCanvas: Canvas? = null
-    //    private var mTempBitmap: Bitmap? = null
     private var mBlurInvalid: Boolean = false
 
     private var mBlurredX: Float = 0.toFloat()
@@ -109,7 +103,6 @@ class LegacyBlurDrawable internal constructor(
 
     override fun setBounds(left: Int, top: Int, right: Int, bottom: Int) {
         val width = right - left
-        val height = bottom - top
         mBounds.set(left, top, right, bottom)
         mNormalBounds.set(left, top, right, bottom)
         mNonRoundedBounds.set(left, top, right, bottom)
@@ -157,14 +150,12 @@ class LegacyBlurDrawable internal constructor(
         val topRounded = mTopRounded && !noRadius
         val bottomRounded = mBottomRounded && !noRadius
 
-        // Don't draw when completely off screen
         if (mBounds.top > canvas.height) return
         if (mBounds.left > canvas.width) return
         if (mBounds.bottom < 0) return
         if (mBounds.right < 0) return
 
         val blurTranslateX = -mOffset - mPositionX
-        val translateX = -mPositionX
         val translateY = -mPositionY
 
         val bottomY = mBounds.bottom - mBottomRadius
@@ -195,10 +186,8 @@ class LegacyBlurDrawable internal constructor(
             canvas.drawRect(mRect, mOpacityPaint)
         }
 
-        // Check again if the bitmap is recycled
         if (toDraw.isRecycled) return
         try {
-//            canvas.drawBitmap(toDraw, blurTranslateX, translateY - mProvider.wallpaperYOffset, mPaint)
             canvas.translate(-mOffset, 0f)
             canvas.drawRect(mNormalBounds, mShaderPaint)
             canvas.translate(mOffset, 0f)
@@ -210,34 +199,6 @@ class LegacyBlurDrawable internal constructor(
         }
         if (bottomRounded) {
             mBottomCanvas.drawBitmap(toDraw, blurTranslateX - mRect.left, translateY - mProvider.wallpaperYOffset - bottomY, mCornerPaint)
-        }
-
-        if (prepare()) {
-            if (mBlurInvalid) {
-                mBlurInvalid = false
-                mBlurredX = mPositionX
-                mBlurredY = mPositionY
-
-                val startTime = System.currentTimeMillis()
-
-                mBlurredView!!.draw(mBlurringCanvas)
-                mBlurringCanvas!!.drawColor(mProvider.tintColor)
-                if (mOverlayColor != 0)
-                    mBlurringCanvas!!.drawColor(mOverlayColor)
-                blur()
-
-                mBlurringCanvas = null
-                mBitmapToBlur?.recycle()
-                mBitmapToBlur = null
-
-                Log.d("BlurView", "Took " + (System.currentTimeMillis() - startTime) + "ms to blur")
-            }
-
-            canvas.save()
-            canvas.translate(mBlurredView!!.x + translateX, mBlurredView!!.y + translateY)
-            canvas.scale(mDownsampleFactor.toFloat(), mDownsampleFactor.toFloat())
-            canvas.drawBitmap(mBlurredBitmap!!, 0f, 0f, mBlurPaint)
-            canvas.restore()
         }
 
         if (mOverlayColor != 0) {
@@ -258,51 +219,6 @@ class LegacyBlurDrawable internal constructor(
         if (bottomRounded) {
             mBottomRoundBitmap?.run { canvas.drawBitmap(this, mRect.left, bottomY, mPaint) }
         }
-    }
-
-    private fun prepare(): Boolean {
-        if (mBlurredView == null) return false
-        if (!mBlurInvalid) return true
-
-        val width = mBlurredView!!.width
-        val height = mBlurredView!!.height
-
-        if (mBlurringCanvas == null || mDownsampleFactorChanged
-                || mBlurredViewWidth != width || mBlurredViewHeight != height) {
-            mDownsampleFactorChanged = false
-
-            mBlurredViewWidth = width
-            mBlurredViewHeight = height
-
-            if (mBitmapToBlur == null) {
-                return false
-            }
-        }
-        return true
-    }
-
-    private fun blur() {
-        HokoBlur.with(mProvider.context)
-                .scheme(HokoBlur.SCHEME_OPENGL)
-                .mode(HokoBlur.MODE_STACK)
-                .radius(mProvider.blurRadius)
-                .sampleFactor(DOWNSAMPLE_FACTOR.toFloat())
-                .forceCopy(false)
-                .needUpscale(false)
-                .processor()
-                .asyncBlur(mBitmapToBlur, object : AsyncBlurTask.Callback {
-                    override fun onBlurSuccess(bitmap: Bitmap?) {
-                        mBlurredBitmap?.recycle()
-                        mBlurredBitmap = bitmap
-                        invalidateSelf()
-                    }
-
-                    override fun onBlurFailed(error: Throwable?) {
-                        mBlurredBitmap?.recycle()
-                        mBlurredBitmap = mBitmapToBlur
-                        invalidateBlur()
-                    }
-                })
     }
 
     val bitmap: Bitmap?

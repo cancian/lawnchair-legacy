@@ -54,11 +54,7 @@ class SelectableAppsActivity : SettingsActivity() {
         return false
     }
 
-    override fun shouldShowSearch(): Boolean {
-        return false
-    }
-    
-    class SelectionFragment : RecyclerViewFragment(), SelectableAppsAdapter.Callback {
+class SelectionFragment : RecyclerViewFragment(), SelectableAppsAdapter.Callback {
         
         private var selection: Set<String> = emptySet()
         private var changed = false

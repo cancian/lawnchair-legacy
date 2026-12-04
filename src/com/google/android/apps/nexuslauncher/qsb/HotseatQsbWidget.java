@@ -205,27 +205,18 @@ public class HotseatQsbWidget extends AbstractQsbLayout implements o,
     }
 
     private void startGoogleSearch() {
-        final ConfigBuilder f = new ConfigBuilder(this, false);
-        if (!forceFallbackSearch() && mActivity.getGoogleNow()
-                .startSearch(f.build(), f.getExtras())) {
-            SharedPreferences devicePrefs = Utilities.getDevicePrefs(getContext());
-            devicePrefs.edit().putInt("key_hotseat_qsb_tap_count",
-                    devicePrefs.getInt("key_hotseat_qsb_tap_count", 0) + 1).apply();
-            mActivity.playQsbAnimation();
-        } else {
-            getContext().sendOrderedBroadcast(getSearchIntent(), null,
-                    new BroadcastReceiver() {
-                        @Override
-                        public void onReceive(Context context, Intent intent) {
-                            if (getResultCode() == 0) {
-                                fallbackSearch(
-                                        "com.google.android.googlequicksearchbox.TEXT_ASSIST");
-                            } else {
-                                mActivity.playQsbAnimation();
-                            }
+        getContext().sendOrderedBroadcast(getSearchIntent(), null,
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (getResultCode() == 0) {
+                            fallbackSearch(
+                                    "com.google.android.googlequicksearchbox.TEXT_ASSIST");
+                        } else {
+                            mActivity.playQsbAnimation();
                         }
-                    }, null, 0, null, null);
-        }
+                    }
+                }, null, 0, null, null);
     }
 
     private boolean forceFallbackSearch() {

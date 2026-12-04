@@ -18,9 +18,7 @@
 package ch.deletescape.lawnchair.util.okhttp
 
 import android.content.Context
-import ch.deletescape.lawnchair.lawnchairPrefs
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 
 class OkHttpClientBuilder {
     private val builder = OkHttpClient.Builder()
@@ -41,13 +39,6 @@ class OkHttpClientBuilder {
                 it.proceed(it.request().newBuilder().url(urlBuilder.build()).build())
             }
         }
-        builder.addInterceptor(HttpLoggingInterceptor().apply {
-            level = if (context?.lawnchairPrefs?.debugOkHttp == true) {
-                HttpLoggingInterceptor.Level.BODY
-            } else {
-                HttpLoggingInterceptor.Level.BASIC
-            }
-        })
         return builder.build()
     }
 }

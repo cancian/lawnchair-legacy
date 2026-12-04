@@ -17,7 +17,7 @@
     <string name="theme_dark_theme_mode_off">Desativado</string>
     <!-- Section 2 -->
     <string name="theme_title">Tema</string>
-    <string name="pixel_ui_pref_summary">Ícones, Cores e Desfoque</string>
+    <string name="pixel_ui_pref_summary">Ícones e Cores</string>
     <string name="pref_icon_packs">Pacote de ícones</string>
     <string name="icon_pack_default">Ícones do sistema</string>
     <string name="pref_icon_pack_masking">Mascarar ícones</string>
@@ -63,6 +63,8 @@
     <string name="lock_desktop">Bloquear tela inicial</string>
     <string name="pref_category_icons">Atalhos</string>
     <string name="hide_icon_labels_pref_title">Esconder nome dos aplicativos</string>
+    <string name="pref_show_launcher_icon_title">Mostrar na gaveta de apps</string>
+    <string name="pref_show_launcher_icon_summary">Mostrar o ícone de configurações do launcher na gaveta de apps</string>
     <string name="pref_mutliline_labels">Nome em múltiplas linhas</string>
     <string name="icon_text_scale_pref_title">Tamanho do Texto</string>
     <string name="text_color">Cor do Texto</string>
@@ -242,7 +244,7 @@
     <string name="pref_search_bar_radius">Raio de Canto</string>
     <!-- Section 8 -->
     <string name="pref_integrations">Extensões</string>
-    <string name="pref_integrations_summary">Atalhos do Sesame, Feed do Google</string>
+    <string name="pref_integrations_summary">Mecanismo de busca</string>
     <string name="sesame">Sesame</string>
     <string name="sesame_data_integration">Compartilhamento de Dados</string>
     <string name="sesame_upsell">Toque pra instalar Sesame.</string>

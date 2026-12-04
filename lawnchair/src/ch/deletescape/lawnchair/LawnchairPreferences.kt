@@ -34,13 +34,10 @@ import ch.deletescape.lawnchair.groups.AppGroupsManager
 import ch.deletescape.lawnchair.groups.DrawerTabs
 import ch.deletescape.lawnchair.iconpack.IconPackManager
 import ch.deletescape.lawnchair.preferences.DockStyle
-import ch.deletescape.lawnchair.sesame.Sesame
 import ch.deletescape.lawnchair.settings.GridSize
 import ch.deletescape.lawnchair.settings.GridSize2D
 import ch.deletescape.lawnchair.settings.ui.SettingsActivity
-import ch.deletescape.lawnchair.smartspace.*
 import ch.deletescape.lawnchair.theme.ThemeManager
-import ch.deletescape.lawnchair.util.Temperature
 import ch.deletescape.lawnchair.util.extensions.d
 import com.android.launcher3.*
 import com.android.launcher3.allapps.search.DefaultAppSearchAlgorithm
@@ -90,8 +87,6 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
     private val refreshGrid = { refreshGrid() }
     private val updateBlur = { updateBlur() }
     private val resetAllApps = { onChangeCallback?.resetAllApps() ?: Unit }
-    private val updateSmartspace = { updateSmartspace() }
-    private val updateWeatherData = { onChangeCallback?.updateWeatherData() ?: Unit }
     private val reloadIcons = { reloadIcons() }
     private val reloadIconPacks = { IconPackManager.getInstance(context).packList.reloadPacks() }
     private val reloadDockStyle = {
@@ -107,7 +102,8 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
     var migratedFrom1 by BooleanPref("pref_legacyUpgrade", false)
 
     // Blur
-    var enableBlur by BooleanPref("pref_enableBlur", lawnchairConfig.defaultEnableBlur, updateBlur)
+    // Blur settings were removed; the blur pipeline is a no-op in this build.
+    var enableBlur = false
     val enableVibrancy = true
     val blurRadius by FloatPref("pref_blurRadius", lawnchairConfig.defaultBlurStrength, updateBlur)
 
@@ -144,29 +140,7 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
     val lockDesktop by BooleanPref("pref_lockDesktop", false, reloadAll)
     val usePopupMenuView by BooleanPref("pref_desktopUsePopupMenuView", true, doNothing)
 
-    // Smartspace
-    val enableSmartspace by BooleanPref("pref_smartspace", lawnchairConfig.enableSmartspace)
-    val smartspaceTime by BooleanPref("pref_smartspace_time", false, refreshGrid)
-    val smartspaceTimeAbove by BooleanPref("pref_smartspace_time_above", false, refreshGrid)
-    val smartspaceTime24H by BooleanPref("pref_smartspace_time_24_h", false, refreshGrid)
-    val smartspaceDate by BooleanPref("pref_smartspace_date", true, refreshGrid)
-    var smartspaceWidgetId by IntPref("smartspace_widget_id", -1, doNothing)
-    var weatherProvider by StringPref("pref_smartspace_widget_provider",
-            SmartspaceDataWidget::class.java.name, ::updateSmartspaceProvider)
-    var eventProvider by StringPref("pref_smartspace_event_provider",
-            SmartspaceDataWidget::class.java.name, ::updateSmartspaceProvider)
-    var eventProviders = StringListPref("pref_smartspace_event_providers",
-            ::updateSmartspaceProvider, listOf(eventProvider,
-                                               NotificationUnreadProvider::class.java.name,
-                                               NowPlayingProvider::class.java.name,
-                                               BatteryStatusProvider::class.java.name,
-                                               PersonalityProvider::class.java.name))
-    var weatherApiKey by StringPref("pref_weatherApiKey", context.getString(R.string.default_owm_key))
-    var weatherCity by StringPref("pref_weather_city", context.getString(R.string.default_city))
-    val weatherUnit by StringBasedPref("pref_weather_units", Temperature.Unit.Celsius, ::updateSmartspaceProvider,
-        Temperature.Companion::unitFromString, Temperature.Companion::unitToString) { }
     var usePillQsb by BooleanPref("pref_use_pill_qsb", false, recreate)
-    var weatherIconPack by StringPref("pref_weatherIcons", "", updateWeatherData)
 
     // Dock
     val dockStyles = DockStyle.StyleManager(this, reloadDockStyle, resetAllApps)
@@ -275,9 +249,6 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
     }
 
     // Integrations
-    var syncLookNFeelWithSesame by BooleanPref("pref_sesame_sync_icon_pack", true) {
-        Sesame.setupSync(context)
-    }
 
     // Misc
     var autoLaunchRoot by BooleanPref("internal_auto_launch_root")
@@ -301,6 +272,8 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
     }
 
     var hiddenAppSet by StringSetPref("hidden-app-set", Collections.emptySet(), reloadApps)
+    // Whether the launcher's own settings icon is listed in the app drawer
+    var showLauncherIcon by BooleanPref("pref_show_launcher_icon", true, reloadAll)
     var hiddenPredictionAppSet by StringSetPref("pref_hidden_prediction_set", Collections.emptySet(), doNothing)
     var hiddenPredictActionSet by StringSetPref(SettingsActivity.HIDDEN_ACTIONS_PREF, Collections.emptySet(), doNothing)
     val customAppName = object : MutableMapPref<ComponentKey, String>("pref_appNameMap", reloadAll) {
@@ -349,14 +322,6 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
 
     private fun updateBlur() {
         onChangeCallback?.updateBlur()
-    }
-
-    private fun updateSmartspaceProvider() {
-        onChangeCallback?.updateSmartspaceProvider()
-    }
-
-    private fun updateSmartspace() {
-        onChangeCallback?.updateSmartspace()
     }
 
     fun reloadIcons() {
@@ -901,9 +866,6 @@ class LawnchairPreferences(val context: Context) : SharedPreferences.OnSharedPre
         putBoolean("pref_use_pill_qsb", pillQsb)
         if (pillQsb) {
             putBoolean("pref_dockSearchBar", false)
-        }
-        if (!prefs.getBoolean("pref_showDateOrWeather", true)) {
-            putString("pref_smartspace_widget_provider", BlankDataProvider::class.java.name)
         }
         val showAssistant = prefs.getBoolean("pref_showMic", false)
         putBoolean("opa_enabled", showAssistant)

@@ -112,11 +112,6 @@ class SearchProviderController(private val context: Context) : ColorEngine.OnCol
                 // TODO: fall back to this if google is not available per default
                 GoogleWebSearchProvider(context),
                 SFinderSearchProvider(context),
-                if (BuildConfig.FEATURE_QUINOA) {
-                    SesameSearchProvider(context)
-                } else {
-                    DisabledDummySearchProvider(context)
-                },
                 GoogleGoSearchProvider(context),
                 FirefoxSearchProvider(context),
                 DuckDuckGoSearchProvider(context),
