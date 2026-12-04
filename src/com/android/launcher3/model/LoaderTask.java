@@ -373,6 +373,7 @@ public class LoaderTask implements Runnable {
                             customIconEntry = c.getString(customIconEntryIndex);
                             swipeUpAction = c.getString(swipeUpActionEntryIndex);
                             badgeVisible = c.getInt(badgeVisibleIndex) != 0;
+                            final boolean wasRestored = c.restoreFlag != 0;
 
                             if (!Process.myUserHandle().equals(c.user)) {
                                 if (c.itemType == LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT) {
@@ -495,10 +496,21 @@ public class LoaderTask implements Runnable {
                                     ShortcutInfoCompat pinnedShortcut =
                                             shortcutKeyToPinnedShortcuts.get(key);
                                     if (pinnedShortcut == null) {
-                                        // The shortcut is no longer valid.
-                                        c.markDeleted("Pinned shortcut not found");
-                                        continue;
-                                    }
+                                        if (!wasRestored) {
+                                            // The shortcut is no longer valid.
+                                            c.markDeleted("Pinned shortcut not found");
+                                            continue;
+                                        }
+                                        // Restored from a backup: keep the saved icon and
+                                        // re-pin the shortcut instead of dropping it.
+                                        info = c.loadSimpleShortcut();
+                                        info.intent = intent;
+                                        try {
+                                            mShortcutManager.pinShortcut(key);
+                                        } catch (RuntimeException e) {
+                                            Log.d(TAG, "Unable to re-pin restored shortcut", e);
+                                        }
+                                    } else {
                                     info = new ShortcutInfo(pinnedShortcut, context);
                                     final ShortcutInfo finalInfo = info;
                                     Provider<Bitmap> fallbackIconProvider = new Provider<Bitmap>() {
@@ -514,9 +526,15 @@ public class LoaderTask implements Runnable {
                                     li.createShortcutIcon(pinnedShortcut,
                                             badgeVisible, fallbackIconProvider).applyTo(info);
                                     li.recycle();
+                                    if (wasRestored) {
+                                        // Prefer the icon saved in the backup over the one
+                                        // exposed by the shortcut provider.
+                                        c.loadIcon(info);
+                                    }
                                     if (pmHelper.isAppSuspended(
                                             pinnedShortcut.getPackage(), info.user)) {
                                         info.runtimeStatusFlags |= FLAG_DISABLED_SUSPENDED;
+                                    }
                                     }
                                     intent = info.intent;
                                 } else {
