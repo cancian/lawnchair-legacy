@@ -56,8 +56,8 @@ android {
         minSdkVersion 21
         targetSdkVersion 29
 
-        versionCode 1700020100
-        versionName "AngryChair"
+        versionCode 1700020101
+        versionName "1.0.1"
 
         resConfigs "pt", "pt-rBR", "en"
 
