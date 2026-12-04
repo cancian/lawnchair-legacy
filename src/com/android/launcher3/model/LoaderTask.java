@@ -279,6 +279,7 @@ public class LoaderTask implements Runnable {
             mBgDataModel.workspaceScreens.addAll(LauncherModel.loadWorkspaceScreensDb(context));
 
             Map<ShortcutKey, ShortcutInfoCompat> shortcutKeyToPinnedShortcuts = new HashMap<>();
+            HashSet<ShortcutKey> loadedShortcutKeys = new HashSet<>();
             final LoaderCursor c = new LoaderCursor(contentResolver.query(
                     LauncherSettings.Favorites.CONTENT_URI, null, null, null, null), mApp);
 
@@ -496,19 +497,34 @@ public class LoaderTask implements Runnable {
                                     ShortcutInfoCompat pinnedShortcut =
                                             shortcutKeyToPinnedShortcuts.get(key);
                                     if (pinnedShortcut == null) {
-                                        if (!wasRestored) {
-                                            // The shortcut is no longer valid.
-                                            c.markDeleted("Pinned shortcut not found");
-                                            continue;
-                                        }
+                                        // The shortcut still has a row in the database. Keep it
+                                        // and try to restore the system pin instead of dropping
+                                        // the user's icon.
                                         // Restored from a backup: keep the saved icon and
                                         // re-pin the shortcut instead of dropping it.
-                                        info = c.loadSimpleShortcut();
-                                        info.intent = intent;
+                                        info = null;
                                         try {
                                             mShortcutManager.pinShortcut(key);
+                                            List<ShortcutInfoCompat> repinned =
+                                                    mShortcutManager.queryForPinnedShortcuts(
+                                                            key.componentName.getPackageName(),
+                                                            c.user);
+                                            if (repinned != null) {
+                                                for (ShortcutInfoCompat shortcut : repinned) {
+                                                    if (key.getId().equals(shortcut.getId())) {
+                                                        info = new ShortcutInfo(shortcut, context);
+                                                        // Prefer the icon saved in the backup.
+                                                        c.loadIcon(info);
+                                                        break;
+                                                    }
+                                                }
+                                            }
                                         } catch (RuntimeException e) {
                                             Log.d(TAG, "Unable to re-pin restored shortcut", e);
+                                        }
+                                        if (info == null) {
+                                            info = c.loadSimpleShortcut();
+                                            info.intent = intent;
                                         }
                                     } else {
                                     info = new ShortcutInfo(pinnedShortcut, context);
@@ -592,6 +608,9 @@ public class LoaderTask implements Runnable {
                                     }
                                 }
 
+                                if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
+                                    loadedShortcutKeys.add(ShortcutKey.fromItemInfo(info));
+                                }
                                 c.checkAndAddItem(info, mBgDataModel);
                             } else {
                                 throw new RuntimeException("Unexpected null ShortcutInfo");
@@ -780,6 +799,12 @@ public class LoaderTask implements Runnable {
                 HashSet<ShortcutKey> pendingShortcuts =
                         InstallShortcutReceiver.getPendingShortcuts(context);
                 for (ShortcutKey key : shortcutKeyToPinnedShortcuts.keySet()) {
+                    if (loadedShortcutKeys.contains(key)) {
+                        // The shortcut exists on the workspace. The count can get out of sync
+                        // after restoring a backup, which used to unpin restored shortcuts and
+                        // make them disappear on the next load.
+                        continue;
+                    }
                     MutableInt numTimesPinned = mBgDataModel.pinnedShortcutCounts.get(key);
                     if ((numTimesPinned == null || numTimesPinned.value == 0)
                             && !pendingShortcuts.contains(key)) {

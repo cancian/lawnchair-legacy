@@ -21,10 +21,14 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.os.Environment
 import android.support.design.widget.Snackbar
 import android.support.v4.app.ActivityCompat
 import android.support.v4.content.ContextCompat
+import android.provider.Settings
 import android.support.v7.widget.GridLayoutManager
 import android.support.v7.widget.RecyclerView
 import android.view.View
@@ -75,6 +79,44 @@ class BackupListActivity : SettingsBaseActivity(), BackupListAdapter.Callbacks {
                     arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE),
                     permissionRequestReadExternalStorage)
         } else {
+            adapter.setData(LawnchairBackup.listLocalBackups(this))
+            if (!hasAllFilesAccess()) {
+                Snackbar.make(findViewById(android.R.id.content),
+                        R.string.backup_folder_access_required, Snackbar.LENGTH_INDEFINITE)
+                        .setAction(android.R.string.ok) { requestAllFilesAccess() }
+                        .show()
+            }
+        }
+    }
+
+    private fun hasAllFilesAccess(): Boolean {
+        if (Build.VERSION.SDK_INT < 30) {
+            return true
+        }
+        return try {
+            Environment::class.java.getMethod("isExternalStorageManager")
+                    .invoke(null) as Boolean
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    private fun requestAllFilesAccess() {
+        try {
+            startActivity(Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+                    Uri.parse("package:$packageName")))
+        } catch (t: Throwable) {
+            try {
+                startActivity(Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION"))
+            } catch (ignored: Throwable) {
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED) {
             adapter.setData(LawnchairBackup.listLocalBackups(this))
         }
     }

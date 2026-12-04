@@ -194,10 +194,61 @@ public abstract class BaseDraggingActivity extends BaseActivity
             getUserEventDispatcher().logAppLaunch(v, intent, user);
             return true;
         } catch (ActivityNotFoundException|SecurityException e) {
+            if (item != null && item.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
+                // Restored backups can contain shortcuts that the app no longer publishes.
+                // Fall back to the app's main activity, or to the matching Settings screen,
+                // so the restored icon still opens something useful.
+                Intent fallback = getDeepShortcutFallback(intent, optsBundle);
+                if (fallback != null) {
+                    try {
+                        startActivity(fallback, optsBundle);
+                        return true;
+                    } catch (ActivityNotFoundException|SecurityException ignored) {
+                    }
+                }
+            }
             Toast.makeText(this, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
             Log.e(TAG, "Unable to launch. tag=" + item + " intent=" + intent, e);
         }
         return false;
+    }
+
+    /**
+     * Builds a launchable fallback for a restored deep shortcut whose original shortcut no
+     * longer exists. Returns null when the target app is not installed.
+     */
+    private Intent getDeepShortcutFallback(Intent intent, Bundle optsBundle) {
+        String pkg = intent.getPackage();
+        if (pkg == null && intent.getComponent() != null) {
+            pkg = intent.getComponent().getPackageName();
+        }
+        if (pkg == null) {
+            return null;
+        }
+        if ("com.android.settings.intelligence".equals(pkg)) {
+            String id = intent.getStringExtra("shortcut_id");
+            String action;
+            if ("sec_apps_screen".equals(id)) {
+                action = "android.settings.APPLICATION_SETTINGS";
+            } else if ("enable_adb".equals(id)) {
+                action = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS";
+            } else if ("data_usage_list_sim_slot_0".equals(id)) {
+                action = "android.settings.DATA_USAGE_SETTINGS";
+            } else if ("privacy_chart_overview".equals(id)) {
+                action = "android.settings.PRIVACY_SETTINGS";
+            } else if ("top_level_battery".equals(id)
+                    || "deep_sleeping_apps_list".equals(id)) {
+                action = "android.settings.BATTERY_SAVER_SETTINGS";
+            } else {
+                action = "android.settings.SETTINGS";
+            }
+            return new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        return launch;
     }
 
     private void startShortcutIntentSafely(Intent intent, Bundle optsBundle, ItemInfo info) {

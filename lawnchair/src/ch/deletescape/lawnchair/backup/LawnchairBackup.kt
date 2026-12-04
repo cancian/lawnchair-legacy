@@ -21,11 +21,14 @@ import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.ContentUris
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.AsyncTask
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.support.v4.content.FileProvider
 import android.util.Log
 import ch.deletescape.lawnchair.LawnchairLauncher
@@ -158,7 +161,12 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
     }
 
     fun delete(): Boolean {
-        return context.contentResolver.delete(uri, null, null) != 0
+        return try {
+            context.contentResolver.delete(uri, null, null) != 0
+        } catch (t: Throwable) {
+            Log.e(TAG, "Unable to delete backup $uri", t)
+            false
+        }
     }
 
     class MetaLoader(val backup: LawnchairBackup) {
@@ -274,11 +282,57 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
         }
 
         fun listLocalBackups(context: Context): List<LawnchairBackup> {
-            return getFolder().listFiles { file -> file.extension == EXTENSION }
+            val result = mutableListOf<LawnchairBackup>()
+            val knownPaths = mutableSetOf<String>()
+
+            getFolder().listFiles { file -> file.extension == EXTENSION }
                     ?.sortedByDescending { it.lastModified() }
-                    ?.map { FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.provider", it) }
-                    ?.map { LawnchairBackup(context, it) }
-                    ?: Collections.emptyList()
+                    ?.forEach { file ->
+                        knownPaths.add(file.absolutePath)
+                        result.add(LawnchairBackup(context, FileProvider.getUriForFile(
+                                context, "${BuildConfig.APPLICATION_ID}.provider", file)))
+                    }
+
+            // Scoped storage can hide backups created by a previous installation from direct
+            // file access, so also merge whatever MediaStore has indexed for the folder.
+            result.addAll(listBackupsFromMediaStore(context, knownPaths))
+            return result
+        }
+
+        private fun listBackupsFromMediaStore(
+                context: Context, knownPaths: Set<String>): List<LawnchairBackup> {
+            if (Build.VERSION.SDK_INT < 29) {
+                return emptyList()
+            }
+            val collection = MediaStore.Files.getContentUri("external")
+            val projection = arrayOf(
+                    MediaStore.Files.FileColumns._ID,
+                    MediaStore.Files.FileColumns.DISPLAY_NAME,
+                    MediaStore.Files.FileColumns.DATA)
+            val selection = "relative_path LIKE ? AND " +
+                    "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
+            val selectionArgs = arrayOf("Documents/Lawnchair/backup%", "%.$EXTENSION")
+            val result = mutableListOf<LawnchairBackup>()
+            val knownNames = knownPaths.mapTo(HashSet()) { File(it).name }
+            try {
+                context.contentResolver.query(collection, projection, selection, selectionArgs,
+                        "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC")?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(0)
+                        val name = cursor.getString(1)
+                        val path = cursor.getString(2)
+                        if ((path != null && knownPaths.contains(path))
+                                || (name != null && knownNames.contains(name))) {
+                            continue
+                        }
+                        val uri = ContentUris.withAppendedId(collection, id)
+                        result.add(LawnchairBackup(context, uri))
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "Unable to list backups from MediaStore", t)
+            }
+            return result
         }
 
         private fun prepareConfig(context: Context) {

@@ -31,8 +31,7 @@ class SettingsAboutActivity : SettingsActivity() {
     }
 
     override fun createLaunchFragment(intent: Intent): Fragment {
-        // Attribouter removed for lean build
-        return Fragment()
+        return AboutFragment()
     }
 
     override fun shouldUseLargeTitle(): Boolean {
