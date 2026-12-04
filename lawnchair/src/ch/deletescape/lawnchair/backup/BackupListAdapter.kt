@@ -67,6 +67,10 @@ class BackupListAdapter(val context: Context) : RecyclerView.Adapter<BackupListA
 
     operator fun get(position: Int) = backupList[position]
 
+    fun getOrNull(position: Int): LawnchairBackup? = backupList.getOrNull(position)
+
+    fun indexOf(uri: Uri): Int = backupList.indexOfFirst { it.uri == uri }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val view = LayoutInflater.from(parent.context).inflate(getLayoutId(viewType), parent, false)
         return when (viewType) {

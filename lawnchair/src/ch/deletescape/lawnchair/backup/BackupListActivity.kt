@@ -147,21 +147,23 @@ class BackupListActivity : SettingsBaseActivity(), BackupListAdapter.Callbacks {
     }
 
     override fun openRestore(position: Int) {
+        val backup = adapter.getOrNull(position) ?: return
         startActivity(Intent(this, RestoreBackupActivity::class.java).apply {
-            putExtra(RestoreBackupActivity.EXTRA_URI, adapter[position].uri.toString())
+            putExtra(RestoreBackupActivity.EXTRA_URI, backup.uri.toString())
         })
     }
 
     override fun openEdit(position: Int) {
+        val backup = adapter.getOrNull(position) ?: return
         currentPosition = position
-        val visibility = if (adapter[position].meta != null) View.VISIBLE else View.GONE
+        val visibility = if (backup.meta != null) View.VISIBLE else View.GONE
 
         val bottomSheetView = layoutInflater.inflate(R.layout.backup_bottom_sheet,
                 findViewById(android.R.id.content), false)
         bottomSheetView.findViewById<TextView>(android.R.id.title).text =
-                adapter[position].meta?.name ?: getString(R.string.backup_invalid)
+                backup.meta?.name ?: getString(R.string.backup_invalid)
         bottomSheetView.findViewById<TextView>(android.R.id.summary).text =
-                adapter[position].meta?.localizedTimestamp ?: getString(R.string.backup_invalid)
+                backup.meta?.localizedTimestamp ?: getString(R.string.backup_invalid)
 
         val restoreBackup = bottomSheetView.findViewById<View>(R.id.action_restore_backup)
         val shareBackup = bottomSheetView.findViewById<View>(R.id.action_share_backup)
@@ -188,16 +190,18 @@ class BackupListActivity : SettingsBaseActivity(), BackupListAdapter.Callbacks {
     }
 
     private fun removeItem(position: Int) {
+        if (adapter.getOrNull(position) == null) return
         adapter.removeItem(position)
         saveChanges()
     }
 
     private fun shareBackup(position: Int) {
+        val backup = adapter.getOrNull(position) ?: return
         val shareTitle = getString(R.string.backup_share)
         val shareText = getString(R.string.backup_share_text)
         val shareIntent = Intent(Intent.ACTION_SEND)
         shareIntent.type = LawnchairBackup.MIME_TYPE
-        shareIntent.putExtra(Intent.EXTRA_STREAM, adapter[position].uri)
+        shareIntent.putExtra(Intent.EXTRA_STREAM, backup.uri)
         shareIntent.putExtra(Intent.EXTRA_SUBJECT, shareTitle)
         shareIntent.putExtra(Intent.EXTRA_TEXT, shareText)
         startActivity(Intent.createChooser(shareIntent, shareTitle))
@@ -227,11 +231,13 @@ class BackupListActivity : SettingsBaseActivity(), BackupListAdapter.Callbacks {
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 contentResolver.takePersistableUriPermission(resultData.data, takeFlags)
                 val uri = resultData.data
-                if (!Utilities.getLawnchairPrefs(this).recentBackups.contains(uri)) {
+                var position = adapter.indexOf(uri)
+                if (position < 0) {
                     adapter.addItem(LawnchairBackup(this, uri))
                     saveChanges()
+                    position = 0
                 }
-                openRestore(0)
+                openRestore(position)
             }
         } else {
             super.onActivityResult(requestCode, resultCode, resultData)
