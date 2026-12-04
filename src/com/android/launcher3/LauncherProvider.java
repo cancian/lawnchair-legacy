@@ -147,7 +147,16 @@ public class LauncherProvider extends ContentProvider {
                 if (!RestoreDbTask.performRestore(mOpenHelper)) {
                     mOpenHelper.createEmptyDB(mOpenHelper.getWritableDatabase());
                 }
-                // Set is pending to false irrespective of the result, so that it doesn't get
+                // The restored widget rows were marked invalid and will be re-bound with fresh
+                // host ids. Drop the widgets still bound from before the restore, otherwise
+                // they stay alive invisibly next to the restored ones.
+                try {
+                    mOpenHelper.newLauncherWidgetHost().deleteHost();
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Unable to reset the widget host after restore", e);
+                }
+                mListenerHandler.sendEmptyMessage(ChangeListenerWrapper.MSG_APP_WIDGET_HOST_RESET);
+                // Set is pending to false irrespective of the result, so that it does not get
                 // executed again.
                 RestoreDbTask.setPending(getContext(), false);
             }
