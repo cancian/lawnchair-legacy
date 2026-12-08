@@ -120,7 +120,9 @@
     <string name="animation_type_fade">Fade</string>
 
     <string name="icon_badging_title">Notification Dots</string>
-        <string name="restart_launcher">Restart launcher</string>
+        <string name="set_default_launcher">Set default launcher</string>
+    <string name="set_default_launcher_summary">Choose this launcher as your home app</string>
+<string name="restart_launcher">Restart launcher</string>
     <string name="restart_launcher_summary">Restart the launcher and reload all settings</string>
 <string name="backup_folder_access_required">Allow all files access so backups created before the app data was cleared can be listed.</string>
 

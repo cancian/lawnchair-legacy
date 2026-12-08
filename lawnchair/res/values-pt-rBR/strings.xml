@@ -561,6 +561,8 @@
     <string name="icon_shape_system_default">Definido pelo Sistema</string>
     <string name="title_missing_notification_access">Acesso a notificações necessário.</string>
     <string name="backup_folder_access_required">Permita o acesso a todos os arquivos para listar backups criados antes de limpar os dados do app.</string>
-    <string name="restart_launcher">Reiniciar launcher</string>
+    <string name="set_default_launcher">Definir launcher padrão</string>
+    <string name="set_default_launcher_summary">Escolha este launcher como seu app de tela inicial</string>
+<string name="restart_launcher">Reiniciar launcher</string>
     <string name="restart_launcher_summary">Reinicia o launcher e recarrega todas as configurações</string>
 </resources>

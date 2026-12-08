@@ -8,6 +8,11 @@
         android:summary="@string/restart_launcher_summary" />
 
     <Preference
+        android:key="pref_default_launcher"
+        android:title="@string/set_default_launcher"
+        android:summary="@string/set_default_launcher_summary" />
+
+    <Preference
         android:key="pref_version"
         android:selectable="false" />
 

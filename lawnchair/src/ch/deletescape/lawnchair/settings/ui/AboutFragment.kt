@@ -17,6 +17,8 @@
 
 package ch.deletescape.lawnchair.settings.ui
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
@@ -32,8 +34,27 @@ class AboutFragment : SettingsActivity.BaseFragment() {
             true
         }
 
+        findPreference("pref_default_launcher")?.setOnPreferenceClickListener {
+            activity?.let { requestDefaultLauncher(it) }
+            true
+        }
+
         findPreference("pref_version")?.title = "Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
     }
 
     override fun getRecyclerViewLayoutRes(): Int = R.layout.preference_dialog_recyclerview
+
+    private fun requestDefaultLauncher(activity: Activity) {
+        try {
+            activity.startActivity(Intent("android.settings.HOME_SETTINGS")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (ignored: Throwable) {
+            try {
+                activity.startActivity(Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_HOME)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (ignoredToo: Throwable) {
+            }
+        }
+    }
 }
