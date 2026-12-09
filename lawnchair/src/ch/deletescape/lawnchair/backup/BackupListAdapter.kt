@@ -39,6 +39,7 @@ class BackupListAdapter(val context: Context) : RecyclerView.Adapter<BackupListA
 
     fun setData(data: List<LawnchairBackup>){
         backupList.clear()
+        backupMetaLoaderList.clear()
         data.forEach {
             backupList.add(it)
             backupMetaLoaderList.add(LawnchairBackup.MetaLoader(it))

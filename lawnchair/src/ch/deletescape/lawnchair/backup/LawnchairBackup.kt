@@ -161,11 +161,43 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
     }
 
     fun delete(): Boolean {
-        return try {
+        val deleted = try {
             context.contentResolver.delete(uri, null, null) != 0
         } catch (t: Throwable) {
             Log.e(TAG, "Unable to delete backup $uri", t)
             false
+        }
+        if (deleted && uri.authority == "${BuildConfig.APPLICATION_ID}.provider") {
+            uri.lastPathSegment?.let { deleteMediaStoreEntry(context, it) }
+        }
+        return deleted
+    }
+
+    private fun deleteMediaStoreEntry(context: Context, name: String) {
+        if (Build.VERSION.SDK_INT < 29) {
+            return
+        }
+        val collection = MediaStore.Files.getContentUri("external")
+        val selection = "relative_path LIKE ? AND " +
+                "${MediaStore.Files.FileColumns.DISPLAY_NAME} = ?"
+        val args = arrayOf("Documents/Lawnchair/backup%", name)
+        val ids = mutableListOf<Long>()
+        try {
+            context.contentResolver.query(collection,
+                    arrayOf(MediaStore.Files.FileColumns._ID), selection, args, null)?.use { c ->
+                while (c.moveToNext()) {
+                    ids.add(c.getLong(0))
+                }
+            }
+            ids.forEach { id ->
+                try {
+                    context.contentResolver.delete(ContentUris.withAppendedId(collection, id),
+                            null, null)
+                } catch (ignored: Throwable) {
+                }
+            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "Unable to clean up MediaStore entry for $name", t)
         }
     }
 
@@ -285,7 +317,9 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
             val result = mutableListOf<LawnchairBackup>()
             val knownPaths = mutableSetOf<String>()
 
-            getFolder().listFiles { file -> file.extension == EXTENSION }
+            getFolder().listFiles { file ->
+                file.extension == EXTENSION && file.isFile && file.length() > 0
+            }
                     ?.sortedByDescending { it.lastModified() }
                     ?.forEach { file ->
                         knownPaths.add(file.absolutePath)
@@ -326,6 +360,24 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
                             continue
                         }
                         val uri = ContentUris.withAppendedId(collection, id)
+                        // MediaStore can keep a row after the file was deleted outside the
+                        // app (e.g. via a file manager). Verifying that the document can be
+                        // opened removes those orphaned "invalid backup" entries.
+                        val valid = try {
+                            context.contentResolver.openFileDescriptor(uri, "r")?.use {
+                                it.statSize > 0
+                            } ?: false
+                        } catch (t: Throwable) {
+                            false
+                        }
+                        if (!valid) {
+                            try {
+                                context.contentResolver.delete(uri, null, null)
+                            } catch (ignored: Throwable) {
+                                // The row may belong to another owner; at least don't list it.
+                            }
+                            continue
+                        }
                         result.add(LawnchairBackup(context, uri))
                     }
                 }
