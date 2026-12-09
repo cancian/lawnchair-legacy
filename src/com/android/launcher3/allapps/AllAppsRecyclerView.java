@@ -82,6 +82,10 @@ public class AllAppsRecyclerView extends BaseRecyclerView implements LogContaine
         mEmptySearchBackgroundTopOffset = res.getDimensionPixelSize(
                 R.dimen.all_apps_empty_search_bg_top_offset);
         mNumAppsPerRow = LauncherAppState.getIDP(context).numColsDrawer;
+        // The view itself always fills its parent, so the size does not depend on the adapter.
+        setHasFixedSize(true);
+        // Keep a larger view cache to avoid rebinding during fast scrolling.
+        setItemViewCacheSize(24);
     }
 
     /**

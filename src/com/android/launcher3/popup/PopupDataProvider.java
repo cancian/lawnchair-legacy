@@ -45,9 +45,11 @@ import com.android.launcher3.widget.WidgetListRowEntry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import ninja.sesame.lib.bridge.v1.SesameFrontend;
 import ninja.sesame.lib.bridge.v1.SesameShortcut;
 
@@ -70,6 +72,33 @@ public class PopupDataProvider implements NotificationListener.NotificationsChan
     private Map<PackageUserKey, BadgeInfo> mPackageUserToBadgeInfos = new HashMap<>();
     /** Maps packages to their Widgets */
     private ArrayList<WidgetListRowEntry> mAllWidgets = new ArrayList<>();
+
+    /** Badge updates are coalesced so a burst of notifications doesn't walk the whole UI each time. */
+    private final Set<PackageUserKey> mPendingBadgeUpdates = new HashSet<>();
+    private final Runnable mBadgeUpdateRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mPendingBadgeUpdates.isEmpty()) {
+                return;
+            }
+            Set<PackageUserKey> updates = new HashSet<>(mPendingBadgeUpdates);
+            mPendingBadgeUpdates.clear();
+            mLauncher.updateIconBadges(updates);
+        }
+    };
+
+    private void scheduleBadgeUpdate(java.util.Collection<PackageUserKey> keys) {
+        if (keys.isEmpty()) {
+            return;
+        }
+        mPendingBadgeUpdates.addAll(keys);
+        if (mLauncher.getDragLayer() == null) {
+            mBadgeUpdateRunnable.run();
+        } else {
+            mLauncher.getDragLayer().removeCallbacks(mBadgeUpdateRunnable);
+            mLauncher.getDragLayer().postDelayed(mBadgeUpdateRunnable, 100);
+        }
+    }
 
     public PopupDataProvider(Launcher launcher) {
         mLauncher = launcher;
@@ -103,7 +132,7 @@ public class PopupDataProvider implements NotificationListener.NotificationsChan
             }
         }
         if (badgeShouldBeRefreshed) {
-            mLauncher.updateIconBadges(Utilities.singletonHashSet(postedPackageUserKey));
+            scheduleBadgeUpdate(Utilities.singletonHashSet(postedPackageUserKey));
         }
     }
 
@@ -115,7 +144,7 @@ public class PopupDataProvider implements NotificationListener.NotificationsChan
             if (oldBadgeInfo.getNotificationKeys().size() == 0) {
                 mPackageUserToBadgeInfos.remove(removedPackageUserKey);
             }
-            mLauncher.updateIconBadges(Utilities.singletonHashSet(removedPackageUserKey));
+            scheduleBadgeUpdate(Utilities.singletonHashSet(removedPackageUserKey));
             trimNotifications(mPackageUserToBadgeInfos);
         }
     }
@@ -151,7 +180,7 @@ public class PopupDataProvider implements NotificationListener.NotificationsChan
         }
 
         if (!updatedBadges.isEmpty()) {
-            mLauncher.updateIconBadges(updatedBadges.keySet());
+            scheduleBadgeUpdate(updatedBadges.keySet());
         }
         trimNotifications(updatedBadges);
     }

@@ -19,13 +19,9 @@ package ch.deletescape.lawnchair.theme
 
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Handler
 import ch.deletescape.lawnchair.*
 import ch.deletescape.lawnchair.colors.ColorEngine
 import ch.deletescape.lawnchair.colors.ThemeAttributeColorResolver
-import ch.deletescape.lawnchair.twilight.TwilightListener
-import ch.deletescape.lawnchair.twilight.TwilightManager
-import ch.deletescape.lawnchair.twilight.TwilightState
 import ch.deletescape.lawnchair.util.SingletonHolder
 import ch.deletescape.lawnchair.util.extensions.d
 import ch.deletescape.lawnchair.util.hasFlag
@@ -49,7 +45,7 @@ import com.android.launcher3.uioverrides.WallpaperColorInfo
  * limitations under the License.
  */
 
-class ThemeManager(val context: Context) : WallpaperColorInfo.OnChangeListener, TwilightListener,
+class ThemeManager(val context: Context) : WallpaperColorInfo.OnChangeListener,
         ColorEngine.OnColorChangeListener {
 
     private val app = context.lawnchairApp
@@ -73,30 +69,6 @@ class ThemeManager(val context: Context) : WallpaperColorInfo.OnChangeListener, 
         val index = values.indexOf(themeFlags)
         return strings.getOrNull(index) ?: context.resources.getString(R.string.theme_auto)
     }
-
-    private val twilightManager by lazy { TwilightManager.getInstance(context) }
-    private val handler = Handler()
-    private var listenToTwilight = false
-        set(value) {
-            if (field != value) {
-                field = value
-                if (value) {
-                    twilightManager.registerListener(this, handler)
-                    onTwilightStateChanged(twilightManager.lastTwilightState)
-                } else {
-                    twilightManager.unregisterListener(this)
-                }
-            }
-        }
-    private var isDuringNight = false
-        set(value) {
-            field = value
-            d("isDuringNight = $value")
-            if (!prefs.launcherTheme.hasFlag(THEME_FOLLOW_DAYLIGHT)) return
-            if (themeFlags.hasFlag(THEME_DARK) != value) {
-                updateTheme()
-            }
-        }
 
     private var colorEngineDarkText: Boolean? = null
         set(value) {
@@ -154,13 +126,14 @@ class ThemeManager(val context: Context) : WallpaperColorInfo.OnChangeListener, 
     }
 
     fun updateTheme() {
-        val theme = updateTwilightState(prefs.launcherTheme)
+        val theme = prefs.launcherTheme
         val isBlack = isBlack(theme)
 
         val isDark = when {
-            theme.hasFlag(THEME_FOLLOW_NIGHT_MODE) -> usingNightMode
+            // THEME_FOLLOW_DAYLIGHT is kept for old stored values, but the scheduled
+            // day/night mode has been removed and now behaves like "follow system".
+            theme.hasFlag(THEME_FOLLOW_NIGHT_MODE) || theme.hasFlag(THEME_FOLLOW_DAYLIGHT) -> usingNightMode
             theme.hasFlag(THEME_FOLLOW_WALLPAPER) -> wallpaperColorInfo.isDark
-            theme.hasFlag(THEME_FOLLOW_DAYLIGHT) -> isDuringNight
             else -> theme.hasFlag(THEME_DARK)
         }
 
@@ -182,32 +155,6 @@ class ThemeManager(val context: Context) : WallpaperColorInfo.OnChangeListener, 
             removeDeadListeners()
             listeners.forEach { it.onThemeChanged(themeFlags) }
         }
-    }
-
-    private fun updateTwilightState(theme: Int): Int {
-        if (!theme.hasFlag(THEME_FOLLOW_DAYLIGHT)) {
-            listenToTwilight = false
-            return theme
-        }
-        if (twilightManager.isAvailable) {
-            listenToTwilight = true
-            return theme
-        }
-
-        BlankActivity.requestPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION,
-                LawnchairLauncher.REQUEST_PERMISSION_LOCATION_ACCESS) { granted ->
-            if (granted) {
-                listenToTwilight = true
-            } else {
-                prefs.launcherTheme = theme.removeFlag(THEME_DARK_MASK)
-            }
-        }
-
-        return theme.removeFlag(THEME_DARK_MASK)
-    }
-
-    override fun onTwilightStateChanged(state: TwilightState?) {
-        isDuringNight = state?.isNight == true
     }
 
     private fun reloadActivities() {

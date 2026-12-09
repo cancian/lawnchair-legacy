@@ -27,7 +27,6 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.Settings
 import android.support.annotation.Keep
-import ch.deletescape.lawnchair.blur.BlurWallpaperProvider
 import ch.deletescape.lawnchair.flowerpot.Flowerpot
 import ch.deletescape.lawnchair.bugreport.BugReportClient
 import ch.deletescape.lawnchair.bugreport.BugReportService
@@ -83,7 +82,6 @@ class LawnchairApp : Application() {
         registerActivityLifecycleCallbacks(activityHandler)
 
         ThemeManager.getInstance(this).registerColorListener()
-        BlurWallpaperProvider.getInstance(this)
         Flowerpot.Manager.getInstance(this)
         if (BuildConfig.FEATURE_BUG_REPORTER && lawnchairPrefs.showCrashNotifications) {
             BugReportClient.getInstance(this)

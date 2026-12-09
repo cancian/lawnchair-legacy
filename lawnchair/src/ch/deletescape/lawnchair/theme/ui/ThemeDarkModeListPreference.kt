@@ -39,7 +39,6 @@ class ThemeDarkModeListPreference(context: Context, attrs: AttributeSet?) : List
         buildEntries {
             addEntry(R.string.theme_dark_theme_mode_follow_wallpaper, ThemeManager.THEME_FOLLOW_WALLPAPER)
             addEntry(R.string.theme_dark_theme_mode_follow_system, ThemeManager.THEME_FOLLOW_NIGHT_MODE)
-            addEntry(R.string.theme_dark_theme_mode_follow_daylight, ThemeManager.THEME_FOLLOW_DAYLIGHT)
             addEntry(R.string.theme_dark_theme_mode_on, ThemeManager.THEME_DARK)
             addEntry(R.string.theme_dark_theme_mode_off, 0)
         }
@@ -58,7 +57,13 @@ class ThemeDarkModeListPreference(context: Context, attrs: AttributeSet?) : List
     }
 
     override fun onValueChanged(key: String, prefs: LawnchairPreferences, force: Boolean) {
-        value = "${prefs.launcherTheme and ThemeManager.THEME_DARK_MASK}"
+        var current = prefs.launcherTheme and ThemeManager.THEME_DARK_MASK
+        // The scheduled day/night mode was removed; map old values to follow system.
+        if (current and ThemeManager.THEME_FOLLOW_DAYLIGHT != 0) {
+            current = (current and ThemeManager.THEME_FOLLOW_DAYLIGHT.inv()) or
+                    ThemeManager.THEME_FOLLOW_NIGHT_MODE
+        }
+        value = "$current"
     }
 
     override fun persistString(value: String): Boolean {
