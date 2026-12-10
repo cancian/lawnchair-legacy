@@ -220,8 +220,9 @@ class BackupListActivity : SettingsBaseActivity(), BackupListAdapter.Callbacks {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         if (requestCode == 1 && resultCode == Activity.RESULT_OK) {
-            if (resultData != null) {
-                adapter.addItem(LawnchairBackup(this, resultData.data))
+            val uri = resultData?.data
+            if (uri != null) {
+                adapter.addItem(LawnchairBackup(this, uri))
                 saveChanges()
             }
         } else if (requestCode == 2 && resultCode == Activity.RESULT_OK) {
@@ -229,8 +230,8 @@ class BackupListActivity : SettingsBaseActivity(), BackupListAdapter.Callbacks {
                 val takeFlags = intent.flags and
                         (Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                contentResolver.takePersistableUriPermission(resultData.data, takeFlags)
-                val uri = resultData.data
+                val uri = resultData.data ?: return
+                contentResolver.takePersistableUriPermission(uri, takeFlags)
                 var position = adapter.indexOf(uri)
                 if (position < 0) {
                     adapter.addItem(LawnchairBackup(this, uri))

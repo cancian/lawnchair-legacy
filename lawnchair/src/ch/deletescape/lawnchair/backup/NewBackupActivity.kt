@@ -171,8 +171,9 @@ class NewBackupActivity : SettingsBaseActivity(), ColorEngine.OnColorChangeListe
                 val takeFlags = intent.flags and
                         (Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                contentResolver.takePersistableUriPermission(resultData.data, takeFlags)
-                backupUri = resultData.data
+                val uri = resultData.data ?: return
+                contentResolver.takePersistableUriPermission(uri, takeFlags)
+                backupUri = uri
                 startBackup()
             }
         } else {

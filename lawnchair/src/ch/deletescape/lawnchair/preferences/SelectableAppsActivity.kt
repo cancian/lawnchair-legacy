@@ -75,7 +75,7 @@ class SelectionFragment : RecyclerViewFragment(), SelectableAppsAdapter.Callback
         override fun onDestroy() {
             super.onDestroy()
             
-            val receiver = arguments!!.getParcelable(KEY_CALLBACK) as ResultReceiver
+            val receiver = arguments!!.getParcelable(KEY_CALLBACK) as? ResultReceiver ?: return
             if (changed) {
                 receiver.send(Activity.RESULT_OK, Bundle(1).apply {
                     putStringArrayList(KEY_SELECTION, ArrayList(selection))

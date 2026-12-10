@@ -55,7 +55,7 @@ class BugReportService : Service() {
         val receiver = object : BroadcastReceiver() {
 
             override fun onReceive(context: Context, intent: Intent) {
-                val report = intent.getParcelableExtra<BugReport>("report")
+                val report = intent.getParcelableExtra("report") as? BugReport ?: return
                 when (intent.action) {
                     COPY_ACTION -> copyReport(report)
                     UPLOAD_ACTION -> startDogbinUpload(report)
@@ -68,7 +68,7 @@ class BugReportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent != null && intent.hasExtra("report")) {
-            notify(intent.getParcelableExtra("report"))
+            (intent.getParcelableExtra("report") as? BugReport)?.let { notify(it) }
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -175,7 +175,7 @@ class BugReportService : Service() {
 
     private fun copyReport(report: BugReport) {
         val clipData = ClipData.newPlainText(getString(R.string.lawnchair_bug_report), report.link ?: report.contents)
-        getSystemService(this, ClipboardManager::class.java)!!.primaryClip = clipData
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clipData)
 
         Toast.makeText(this, R.string.copied_toast, Toast.LENGTH_LONG).show()
     }

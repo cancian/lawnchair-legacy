@@ -84,14 +84,14 @@ class SesameShortcutInfo(private val context: Context, private val shortcut: Ses
 
         if (shortcut.componentName != null) {
             try {
-                return context.packageManager.getActivityIcon(ComponentName.unflattenFromString(shortcut.componentName!!))
+                return context.packageManager.getActivityIcon(ComponentName.unflattenFromString(shortcut.componentName!!)!!)
             } catch (ignored: PackageManager.NameNotFoundException) {
             }
         }
 
         if (shortcut.packageName != null) {
             try {
-                return context.packageManager.getApplicationIcon(shortcut.packageName)
+                return context.packageManager.getApplicationIcon(shortcut.packageName!!)
             } catch (ignored: PackageManager.NameNotFoundException) {
             }
         }

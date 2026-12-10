@@ -5,7 +5,6 @@
 # interfaces
 .implements Landroid/content/SharedPreferences$OnSharedPreferenceChangeListener;
 .implements Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;
-.implements Lcom/android/launcher3/IconCache$ItemInfoUpdateReceiver;
 
 
 # annotations

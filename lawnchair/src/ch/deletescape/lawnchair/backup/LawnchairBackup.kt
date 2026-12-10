@@ -85,7 +85,7 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
 
     private inline fun readZip(body: (ZipInputStream) -> Unit) {
         try {
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return
             val inStream = FileInputStream(pfd.fileDescriptor)
             val zipIs = ZipInputStream(inStream)
             try {
@@ -109,7 +109,7 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
             val dir = contextWrapper.cacheDir.parent
             val settingsFile = File(dir, "shared_prefs/" + LauncherFiles.SHARED_PREFERENCES_KEY + ".xml")
 
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return false
             val inStream = FileInputStream(pfd.fileDescriptor)
             val zipIs = ZipInputStream(inStream)
             val data = ByteArray(BUFFER)
@@ -429,6 +429,7 @@ class LawnchairBackup(val context: Context, val uri: Uri) {
             val devOptionsEnabled = prefs.developerOptionsEnabled
             prepareConfig(context)
             val pfd = context.contentResolver.openFileDescriptor(location, "w")
+                    ?: return IOException("Unable to open $location")
             val outStream = FileOutputStream(pfd.fileDescriptor)
             val out = ZipOutputStream(BufferedOutputStream(outStream))
             val data = ByteArray(BUFFER)

@@ -84,3 +84,21 @@ tasks.whenTaskAdded { task ->
         }
     }
 }
+// AGP 4.2 uses mergeDex* tasks instead of the old transformDexArchive* tasks.
+// Append the prebuilt smali dex to the merged dex output so its classes are packaged.
+tasks.whenTaskAdded { task ->
+    def name = task.name
+    if (name.startsWith('mergeDex') && !name.startsWith('mergeExtDex') && !name.endsWith('AndroidTest')) {
+        task.dependsOn 'buildLawnchairSmali'
+        task.doLast {
+            def outDir = task.outputs.files.find { it.isDirectory() }
+            if (outDir != null) {
+                copy {
+                    from file('build/lawnchairsmali/lawnchair.dex')
+                    into outDir
+                    rename { 'classes3.dex' }
+                }
+            }
+        }
+    }
+}

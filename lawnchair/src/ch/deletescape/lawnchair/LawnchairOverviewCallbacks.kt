@@ -21,8 +21,8 @@ import android.content.Context
 import android.support.annotation.Keep
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.config.FeatureFlags
-import com.android.quickstep.OverviewCallbacks
 import com.google.android.apps.nexuslauncher.PredictionUiStateManager
+import com.android.quickstep.OverviewCallbacks
 
 @Keep
 class LawnchairOverviewCallbacks(private val context: Context) : OverviewCallbacks() {

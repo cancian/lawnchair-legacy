@@ -50,7 +50,7 @@ class RestoreBackupActivity : SettingsBaseActivity(), LawnchairBackup.MetaLoader
         if (intent.hasExtra(EXTRA_URI))
             LawnchairBackup(this, Uri.parse(intent.getStringExtra(EXTRA_URI)))
         else
-            LawnchairBackup(this, intent.data)
+            LawnchairBackup(this, intent.data!!)
     }
     private val backupMetaLoader by lazy { LawnchairBackup.MetaLoader(backup) }
 

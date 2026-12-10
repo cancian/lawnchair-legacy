@@ -72,7 +72,7 @@ class SearchIndex(private val context: Context) {
                     val controller = createController(ta)
                     if (controller?.isVisible != false) {
                         val iconRes = ta.getResourceId(R.styleable.IndexablePreference_android_icon, 0)
-                        val title = controller?.title ?: ta.getString(R.styleable.IndexablePreference_android_title)
+                        val title = controller?.title ?: ta.getString(R.styleable.IndexablePreference_android_title) ?: ""
                         val content = ta.getResourceId(R.styleable.IndexablePreference_content, 0)
                         val hasPreview = ta.getBoolean(R.styleable.IndexablePreference_hasPreview, false)
                         var canIndex = indexable
