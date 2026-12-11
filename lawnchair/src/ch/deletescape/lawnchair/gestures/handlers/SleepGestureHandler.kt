@@ -17,7 +17,6 @@
 
 package ch.deletescape.lawnchair.gestures.handlers
 
-import android.accessibilityservice.AccessibilityService
 import android.annotation.TargetApi
 import android.app.admin.DeviceAdminReceiver
 import android.app.admin.DevicePolicyManager
@@ -33,7 +32,6 @@ import android.support.annotation.Keep
 import android.view.View
 import ch.deletescape.lawnchair.gestures.GestureController
 import ch.deletescape.lawnchair.gestures.GestureHandler
-import ch.deletescape.lawnchair.lawnchairApp
 import ch.deletescape.lawnchair.root.IRootHelper
 import ch.deletescape.lawnchair.root.RootHelperManager
 import com.android.launcher3.R
@@ -54,7 +52,6 @@ class SleepGestureHandler(context: Context, config: JSONObject?) : GestureHandle
         listOf(
                 SleepMethodPowerManager(context),
                 SleepMethodRoot(context),
-                SleepMethodPieAccessibility(context),
                 SleepMethodDeviceAdmin(context)
         ).firstOrNull { it.supported }
     }
@@ -96,15 +93,6 @@ class SleepMethodRoot(context: Context) : SleepGestureHandler.SleepMethod(contex
         RootHelperManager.getInstance(context).run(IRootHelper::goToSleep)
     }
 
-}
-
-class SleepMethodPieAccessibility(context: Context) : SleepGestureHandler.SleepMethod(context) {
-    override val supported = Utilities.ATLEAST_P
-
-    @TargetApi(Build.VERSION_CODES.P)
-    override fun sleep(controller: GestureController) {
-        context.lawnchairApp.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
-    }
 }
 
 class SleepMethodDeviceAdmin(context: Context) : SleepGestureHandler.SleepMethod(context) {

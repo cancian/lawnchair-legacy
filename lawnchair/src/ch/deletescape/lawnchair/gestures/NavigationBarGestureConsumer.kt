@@ -17,22 +17,17 @@
 
 package ch.deletescape.lawnchair.gestures
 
-import android.accessibilityservice.AccessibilityService
 import android.annotation.TargetApi
 import android.content.Context
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
-import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
 import android.support.annotation.Keep
-import android.support.v4.content.ContextCompat
 import android.view.*
 import ch.deletescape.lawnchair.LawnchairLauncher
-import ch.deletescape.lawnchair.lawnchairApp
 import ch.deletescape.lawnchair.lawnchairPrefs
-import ch.deletescape.lawnchair.root.RootHelperManager
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
 import com.android.quickstep.OverviewInteractionState
@@ -56,7 +51,6 @@ class NavigationBarGestureConsumer(private val context: Context, target: TouchCo
     private val lastPos = PointF()
     private var navBarSize = 0
     private var downFraction = 0f
-    private var downTime:Long = 0
 
     private var gestureHandler: GestureHandler? = null
 
@@ -70,7 +64,6 @@ class NavigationBarGestureConsumer(private val context: Context, target: TouchCo
     private var quickScrubDragSlop = 0
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private val isRtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-    private val swipeForBack = launcher != null && context.lawnchairPrefs.swipeLeftToGoBack
 
     override fun accept(ev: MotionEvent) {
         when (ev.actionMasked) {
@@ -86,8 +79,6 @@ class NavigationBarGestureConsumer(private val context: Context, target: TouchCo
                 passedInitialSlop = false
                 quickStepDragSlop = NavigationBarCompat.getQuickStepDragSlopPx()
                 quickScrubDragSlop = NavigationBarCompat.getQuickScrubTouchSlopPx()
-
-                downTime = SystemClock.uptimeMillis()
 
                 downPos.set(ev.x, ev.y)
                 lastPos.set(downPos)
@@ -118,14 +109,6 @@ class NavigationBarGestureConsumer(private val context: Context, target: TouchCo
                         if (!inQuickScrub && gestureHandler != null) {
                             gestureHandler?.onGestureTrigger(controller!!)
                         }
-                    } else if (swipeForBack && getHorizontalDisplacement(ev) > quickScrubDragSlop) {
-                        passedInitialSlop = true
-
-                        if (!inQuickScrub) {
-                            if (performBackPress()) {
-                                playClickEffect()
-                            }
-                        }
                     }
                 }
             }
@@ -134,38 +117,12 @@ class NavigationBarGestureConsumer(private val context: Context, target: TouchCo
         super.accept(ev)
     }
 
-    private fun performBackPress(): Boolean {
-        if (RootHelperManager.isAvailable) {
-            RootHelperManager.getInstance(context).run {
-                it.sendKeyEvent(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN, 0, downTime, SystemClock.uptimeMillis())
-                it.sendKeyEvent(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_UP, 0, downTime, SystemClock.uptimeMillis())
-            }
-            return true
-        }
-        return context.lawnchairApp.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-    }
-
-    private fun playClickEffect() {
-        val audioManager = ContextCompat.getSystemService(context, AudioManager::class.java)
-        audioManager?.playSoundEffect(SoundEffectConstants.CLICK)
-        launcher?.rootView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY,
-                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
-    }
-
     private fun getVerticalDisplacement(ev: MotionEvent): Float {
         return when {
             isNavBarOnRight -> ev.x - downPos.x
             isNavBarOnLeft -> downPos.x - ev.x
             else -> ev.y - downPos.y
         }
-    }
-
-    private fun getHorizontalDisplacement(ev: MotionEvent): Float {
-        return when {
-            isNavBarOnRight -> ev.y - downPos.y
-            isNavBarOnLeft -> downPos.y - ev.y
-            else -> downPos.x - ev.x
-        }.let { if (isRtl) -it else it }
     }
 
     private fun getGestureHandler(): GestureHandler? {

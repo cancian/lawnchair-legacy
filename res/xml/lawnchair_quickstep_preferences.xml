@@ -9,12 +9,6 @@
         android:title="@string/swipe_up_to_switch_apps_title" />
 
     <ch.deletescape.lawnchair.preferences.StyledSwitchPreferenceCompat
-        android:defaultValue="false"
-        android:key="pref_swipe_left_to_go_back"
-        android:persistent="true"
-        android:title="@string/swipe_left_to_go_back_title" />
-
-    <ch.deletescape.lawnchair.preferences.StyledSwitchPreferenceCompat
         android:defaultValue="true"
         android:key="pref_recents_blur_background"
         android:persistent="true"

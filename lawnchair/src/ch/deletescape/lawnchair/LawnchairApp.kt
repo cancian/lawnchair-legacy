@@ -22,10 +22,8 @@ import android.app.Application
 import android.appwidget.AppWidgetHost
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
-import android.provider.Settings
 import android.support.annotation.Keep
 import ch.deletescape.lawnchair.flowerpot.Flowerpot
 import ch.deletescape.lawnchair.bugreport.BugReportClient
@@ -48,7 +46,6 @@ class LawnchairApp : Application() {
     val activityHandler = ActivityHandler()
     val bugReporter = LawnchairBugReporter(this, Thread.getDefaultUncaughtExceptionHandler())
     val recentsEnabled by lazy { checkRecentsComponent() }
-    var accessibilityService: LawnchairAccessibilityService? = null
 
     init {
         d("Hidden APIs allowed: ${Utilities.HIDDEN_APIS_ALLOWED}")
@@ -95,16 +92,6 @@ class LawnchairApp : Application() {
             activityHandler.finishAll(recreateLauncher)
         } else {
             Utilities.restartLauncher(this)
-        }
-    }
-
-    fun performGlobalAction(action: Int): Boolean {
-        return if (accessibilityService != null) {
-            accessibilityService!!.performGlobalAction(action)
-        } else {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            false
         }
     }
 

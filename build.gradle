@@ -56,8 +56,8 @@ android {
         minSdkVersion 21
         targetSdkVersion 29
 
-        versionCode 1700020103
-        versionName "1.0.3"
+        versionCode 1700020104
+        versionName "1.0.4"
 
         resConfigs "pt", "pt-rBR", "en"
 
